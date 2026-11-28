@@ -11,7 +11,7 @@ import { editionStaticParams, resolveEdition } from '@/lib/edition-route';
 import { hasPage } from '@/lib/editions';
 import type { EditionPage } from '@/lib/editions';
 import { editionPageMetadata } from '@/lib/metadata';
-import { buildTimeline } from '@/lib/timeline';
+import { buildTimeline, dayNumber } from '@/lib/timeline';
 import type { SubEventKind } from '@/types/event.type';
 
 // Temporarily dynamic while the data cache is off (PUBLIC_DATA_CACHE in services/http.ts); was `revalidate = 900`.
@@ -43,7 +43,10 @@ export default async function TimelinePage({ params }: PageProps<'/[edition]/tim
       KINDS.filter(([, page]) => hasPage(edition, page)).map(([kind]) => getSubEvents(edition.eventId, kind)),
     )
   ).flat();
-  const days = buildTimeline(sessions, edition.agenda ?? [], edition.streamsInPerson);
+  const days = buildTimeline(sessions, edition.agenda ?? [], edition.streamsInPerson).map((day) => ({
+    ...day,
+    number: dayNumber(edition.startDate, day.date),
+  }));
 
   return (
     <>
@@ -56,13 +59,13 @@ export default async function TimelinePage({ params }: PageProps<'/[edition]/tim
         {days.length > 1 && (
           <nav aria-label="Days">
             <ul className="flex flex-wrap gap-2">
-              {days.map((day, index) => (
+              {days.map((day) => (
                 <li key={day.date}>
                   <Link
-                    href={`#day-${index + 1}-section`}
+                    href={`#day-${day.number}-section`}
                     className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/12 px-4 text-sm font-semibold ring-1 ring-white/25 backdrop-blur-md transition-colors hover:bg-white hover:text-ink"
                   >
-                    Day {index + 1}
+                    Day {day.number}
                     <span className="font-medium opacity-75">{formatEventDate(day.date)}</span>
                   </Link>
                 </li>
@@ -75,7 +78,7 @@ export default async function TimelinePage({ params }: PageProps<'/[edition]/tim
         {days.length === 0 ? (
           <EmptyState>The schedule for this edition will be announced soon.</EmptyState>
         ) : (
-          days.map((day, index) => <TimelineDay key={day.date} day={day} number={index + 1} edition={edition} />)
+          days.map((day) => <TimelineDay key={day.date} day={day} number={day.number} edition={edition} />)
         )}
       </PageBody>
       <RegisterCta edition={edition} />

@@ -19,6 +19,12 @@ function clock(time: string): string {
   return time.slice(0, 5).padStart(5, '0');
 }
 
+/** The day's place in the edition, counted from its first day, so a schedule with nothing on day 1 starts at day 2. */
+export function dayNumber(startDate: string, date: string): number {
+  const utc = (value: string) => Date.parse(`${value}T00:00:00Z`);
+  return Math.round((utc(date) - utc(startDate)) / 86_400_000) + 1;
+}
+
 /**
  * The schedule of an edition, day by day: its sessions, grouped where they run in parallel, interleaved with the
  * registry's agenda. `streamsInPerson` labels in-person sessions as hybrid.
