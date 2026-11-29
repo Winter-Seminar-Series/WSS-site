@@ -2,6 +2,7 @@ import {
   BookOpenText,
   CalendarDays,
   Clock3,
+  Download,
   FlaskConical,
   Handshake,
   Lightbulb,
@@ -13,6 +14,7 @@ import {
   UserRoundSearch,
 } from 'lucide-react';
 
+import { LAB_BROCHURE_TEMPLATE_HREF } from '@/lib/lab-lounge';
 import { POSTER_SESSION_SLOT } from '@/lib/poster-session';
 import { LinkButton, buttonClasses } from '@/ui/Button';
 import { SectionHeading } from '@/ui/SectionHeading';
@@ -20,6 +22,18 @@ import { SectionHeading } from '@/ui/SectionHeading';
 const VENUE_HREF = 'https://maps.app.goo.gl/A24SRLUYxWioobQw6';
 const CONTACT_HREF = 'https://t.me/wss_info';
 const BROCHURE_UPLOAD_HREF = '/dashboard/poster#lab-brochure';
+
+function BrochureTemplateLink({ hero = false }: { hero?: boolean }) {
+  return (
+    <a
+      href={LAB_BROCHURE_TEMPLATE_HREF}
+      className={`${hero ? buttonClasses('outline-light', 'lg') : buttonClasses('outline')} max-w-full`}
+    >
+      <Download aria-hidden className="size-4 shrink-0" />
+      <span className="py-2 whitespace-normal">LaTeX brochure template</span>
+    </a>
+  );
+}
 
 const BROCHURE = [
   { title: 'About the lab', text: 'Who they are and what drives their research.', Icon: FlaskConical },
@@ -41,17 +55,15 @@ export function LabLoungeDetails() {
             </h1>
             <p className="mt-5 text-xl font-bold text-brand-soft">A window into the world of research.</p>
             <p className="mt-3 max-w-xl text-lg leading-relaxed text-white/80">
-              Meet the research labs of the Computer Engineering faculty in one place. Pick up their brochures, talk
-              with their members, ask your questions and find the lab that matches your interests.
+              Meet research labs in one place. Pick up their brochures, talk with their members, ask your questions and
+              find the lab that matches your interests.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <LinkButton href={BROCHURE_UPLOAD_HREF} variant="light" size="lg">
                 <Upload aria-hidden className="size-4" />
                 Upload your lab’s brochure
               </LinkButton>
-              <a href="#lab-brochure" className={buttonClasses('outline-light', 'lg')}>
-                What’s in a brochure
-              </a>
+              <BrochureTemplateLink hero />
             </div>
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/8 p-5 sm:p-6">
@@ -111,11 +123,11 @@ export function LabLoungeDetails() {
           <div className="space-y-4 text-lg leading-relaxed text-muted [&_strong]:text-ink">
             <p>
               In past editions, labs presented themselves on stage in <strong>Lab Talks</strong>. This year we made it a
-              conversation. The Lab Lounge is an <strong>in-person session in the faculty lobby</strong> where you can
-              walk from lab to lab, ask questions, get information and make connections.
+              conversation. The Lab Lounge is an <strong>in-person session in the lobby</strong> where you can walk from
+              lab to lab, ask questions, get information and make connections.
             </p>
             <p>
-              <strong>Every lab of the faculty</strong> brings a brochure, and many send a senior member to meet you in
+              <strong>Every participating lab</strong> brings a brochure, and many send a senior member to meet you in
               person.
             </p>
           </div>
@@ -136,6 +148,9 @@ export function LabLoungeDetails() {
               </li>
             ))}
           </ul>
+          <div className="mt-6">
+            <BrochureTemplateLink />
+          </div>
         </section>
 
         <div className="grid gap-10 py-12 md:grid-cols-2 md:gap-12 md:py-16">
@@ -145,8 +160,8 @@ export function LabLoungeDetails() {
               For students and researchers
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-muted">
-              Find out what research is happening in the faculty and which labs work on the topics you care about. If
-              you are thinking about getting into research, this is your way in: meet the people, ask what it takes, and
+              Find out what research is happening around you and which labs work on the topics you care about. If you
+              are thinking about getting into research, this is your way in: meet the people, ask what it takes, and
               leave with a contact.
             </p>
           </section>

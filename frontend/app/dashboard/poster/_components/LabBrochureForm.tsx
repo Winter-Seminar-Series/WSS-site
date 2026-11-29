@@ -1,6 +1,7 @@
 'use client';
 
 import { uploadLabBrochureAction } from '@/actions/dashboard.actions';
+import { LAB_BROCHURE_TEMPLATE_HREF } from '@/lib/lab-lounge';
 import type { LabBrochure } from '@/types/participant.type';
 import { TextField } from '@/ui/FormField';
 
@@ -21,6 +22,7 @@ export function LabBrochureForm({ current, open }: Props) {
       currentUrl={current?.url ?? null}
       open={open}
       about={{ href: '/lab-lounge', label: 'About the Lab Lounge' }}
+      template={{ href: LAB_BROCHURE_TEMPLATE_HREF, label: 'LaTeX brochure template' }}
       labels={{
         choose: 'Choose the brochure PDF',
         chooseAgain: 'Choose a new PDF',

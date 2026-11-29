@@ -1,12 +1,12 @@
 'use client';
 
-import { ArrowRight, FileUp } from 'lucide-react';
+import { ArrowRight, Download, FileUp } from 'lucide-react';
 import { useActionState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { FormState } from '@/lib/form';
 import { Alert } from '@/ui/Alert';
-import { LinkButton } from '@/ui/Button';
+import { LinkButton, buttonClasses } from '@/ui/Button';
 import { Panel } from '@/ui/Panel';
 import { SubmitButton } from '@/ui/SubmitButton';
 import { ValidatedForm, useFieldErrors } from '@/ui/ValidatedForm';
@@ -24,13 +24,26 @@ interface Props {
   labels: { choose: string; chooseAgain: string; upload: string; replace: string; submitted: string };
   /** The public page describing the programme, linked beside the upload button. */
   about: { href: string; label: string };
+  /** A template to start from, downloaded from the bucket. */
+  template?: { href: string; label: string };
   /** Fields above the file picker, given the echoed values of a failed submit. */
   fields?: (values: Record<string, string> | undefined) => ReactNode;
 }
 
 const INITIAL_STATE: FormState = {};
 
-export function PdfUploadForm({ id, title, description, action, currentUrl, open, labels, about, fields }: Props) {
+export function PdfUploadForm({
+  id,
+  title,
+  description,
+  action,
+  currentUrl,
+  open,
+  labels,
+  about,
+  template,
+  fields,
+}: Props) {
   const [state, formAction] = useActionState(action, INITIAL_STATE);
   const inputId = `${id}-file`;
 
@@ -77,6 +90,12 @@ export function PdfUploadForm({ id, title, description, action, currentUrl, open
             {about.label}
             <ArrowRight aria-hidden className="size-4" />
           </LinkButton>
+          {template && (
+            <a href={template.href} className={`${buttonClasses('outline')} w-full sm:w-auto`}>
+              <Download aria-hidden className="size-4" />
+              {template.label}
+            </a>
+          )}
         </div>
       </ValidatedForm>
     </Panel>

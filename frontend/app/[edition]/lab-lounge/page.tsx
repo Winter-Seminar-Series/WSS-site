@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<'/[edition]/lab-lou
   return editionPageMetadata(
     edition,
     'Lab Lounge',
-    'Meet the research labs of Sharif’s Computer Engineering faculty on December 17, 2026: their topics, projects and ways to join them.',
+    'Meet research labs in person at Sharif University of Technology on December 17, 2026: their topics, projects and ways to join them.',
     '/lab-lounge',
   );
 }
