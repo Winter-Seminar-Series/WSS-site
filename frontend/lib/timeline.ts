@@ -3,10 +3,10 @@ import type { SubEvent } from '@/types/event.type';
 
 export type Venue = 'in-person' | 'online' | 'hybrid';
 
-/** One slot of the day: the sessions that start together (parallel tracks), or a fixed part of the programme. */
+/** One slot of the day: the sessions that start together (parallel tracks), or the fixed parts of the programme that do. */
 export type TimelineEntry =
   | { kind: 'sessions'; start: string; end: string; venue: Venue; sessions: SubEvent[] }
-  | { kind: 'moment'; start: string; end: string; venue: Venue; item: AgendaItem };
+  | { kind: 'moment'; start: string; end: string; venue: Venue; items: AgendaItem[] };
 
 export interface TimelineDay {
   /** `YYYY-MM-DD`, Tehran. */
@@ -36,6 +36,13 @@ export function buildTimeline(sessions: SubEvent[], agenda: AgendaItem[], stream
     slots.set(key, [...(slots.get(key) ?? []), session]);
   }
 
+  // Fixed parts that start together (the poster session and the Lab Lounge) share one row, like parallel sessions.
+  const moments = new Map<string, AgendaItem[]>();
+  for (const item of agenda) {
+    const key = `${item.date} ${clock(item.start)}`;
+    moments.set(key, [...(moments.get(key) ?? []), item]);
+  }
+
   const entries: (TimelineEntry & { date: string })[] = [
     ...[...slots.values()].map((group) => {
       const [first] = group as [SubEvent, ...SubEvent[]];
@@ -54,14 +61,21 @@ export function buildTimeline(sessions: SubEvent[], agenda: AgendaItem[], stream
         sessions: group,
       };
     }),
-    ...agenda.map((item) => ({
-      kind: 'moment' as const,
-      date: item.date,
-      start: clock(item.start),
-      end: clock(item.end),
-      venue: item.venue,
-      item,
-    })),
+    ...[...moments.values()].map((group) => {
+      const [first] = group as [AgendaItem, ...AgendaItem[]];
+      return {
+        kind: 'moment' as const,
+        date: first.date,
+        start: clock(first.start),
+        end:
+          group
+            .map((item) => clock(item.end))
+            .sort()
+            .at(-1) ?? clock(first.end),
+        venue: first.venue,
+        items: group,
+      };
+    }),
   ];
 
   const days = new Map<string, TimelineEntry[]>();

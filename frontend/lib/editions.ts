@@ -1,3 +1,4 @@
+import { POSTER_SESSION_SLOT } from './poster-session';
 import type { LogoLink } from './site';
 
 /*
@@ -83,7 +84,7 @@ export interface AgendaItem {
   end: string;
   title: string;
   /** Sets its icon and weight on the timeline: a break is quieter than the programme's milestones. */
-  kind: 'registration' | 'break' | 'competition' | 'ceremony';
+  kind: 'registration' | 'break' | 'competition' | 'meetup' | 'ceremony';
   venue: 'in-person' | 'online' | 'hybrid';
   /** A page of the edition with more about it. */
   page?: EditionPage;
@@ -173,6 +174,42 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
     socialImage: '/images/editions/11th-social-hero.jpg',
     bandImage: '/images/editions/11th-band.webp',
     ctaImage: '/images/editions/11th-band.webp',
+    agenda: [
+      {
+        date: '2026-12-17',
+        start: '08:00',
+        end: '09:00',
+        title: 'Registration',
+        kind: 'registration',
+        venue: 'in-person',
+      },
+      {
+        date: POSTER_SESSION_SLOT.date,
+        start: '14:00',
+        end: '15:30',
+        title: 'Poster session competition',
+        kind: 'competition',
+        venue: 'in-person',
+        page: 'poster-session',
+      },
+      {
+        date: POSTER_SESSION_SLOT.date,
+        start: '14:00',
+        end: '15:30',
+        title: 'Lab Lounge',
+        kind: 'meetup',
+        venue: 'in-person',
+        page: 'lab-lounge',
+      },
+      {
+        date: '2026-12-17',
+        start: '20:30',
+        end: '21:00',
+        title: 'Closing ceremony',
+        kind: 'ceremony',
+        venue: 'in-person',
+      },
+    ],
   },
   {
     slug: '10th',

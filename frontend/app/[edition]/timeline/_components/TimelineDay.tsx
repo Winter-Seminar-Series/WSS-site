@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Coffee, Radio, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Coffee, FlaskConical, Radio, Sparkles, Trophy, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 
@@ -9,7 +9,7 @@ import { durationInMinutes, formatClock, formatEventDate } from '@/lib/dates';
 import { editionHref, hasPage } from '@/lib/editions';
 import type { AgendaItem, Edition } from '@/lib/editions';
 import { SUB_EVENT_SECTIONS } from '@/lib/sub-events';
-import type { TimelineDay as Day, TimelineEntry, Venue } from '@/lib/timeline';
+import type { TimelineDay as Day, Venue } from '@/lib/timeline';
 import type { SubEvent } from '@/types/event.type';
 import { LinkButton } from '@/ui/Button';
 
@@ -19,6 +19,7 @@ const MOMENT_ICONS: Record<AgendaItem['kind'], LucideIcon> = {
   registration: BadgeCheck,
   break: Coffee,
   competition: Trophy,
+  meetup: FlaskConical,
   ceremony: Sparkles,
 };
 
@@ -113,10 +114,10 @@ function formatLength(minutes: number): string {
  * A part of the day that is not a session. Breaks are quiet (a dashed outline); registration, the competition and the
  * ceremonies are the programme's milestones, set dark with the brand weave behind them.
  */
-function Moment({ entry, edition }: { entry: Extract<TimelineEntry, { kind: 'moment' }>; edition: Edition }) {
-  const { title, page, kind } = entry.item;
+function Moment({ item, edition }: { item: AgendaItem; edition: Edition }) {
+  const { title, page, kind } = item;
   const Icon = MOMENT_ICONS[kind];
-  const length = formatLength(durationInMinutes(entry.start, entry.end));
+  const length = formatLength(durationInMinutes(item.start, item.end));
 
   if (kind === 'break') {
     return (
@@ -187,7 +188,7 @@ export function TimelineDay({ day, number, edition }: Props) {
             const parallel = entry.kind === 'sessions' && entry.sessions.length > 1;
             return (
               <li
-                key={entry.kind === 'moment' ? `${entry.start}-${entry.item.title}` : `${entry.start}-sessions`}
+                key={`${entry.start}-${entry.kind}`}
                 className="reveal relative grid grid-cols-1 gap-3 py-5 pl-12 md:grid-cols-[7rem_minmax(0,1fr)] md:gap-x-20 md:py-7 md:pl-0"
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:block md:pt-1 md:text-right">
@@ -210,7 +211,11 @@ export function TimelineDay({ day, number, edition }: Props) {
                 />
 
                 {entry.kind === 'moment' ? (
-                  <Moment entry={entry} edition={edition} />
+                  <div className={`grid grid-cols-1 gap-4 ${entry.items.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+                    {entry.items.map((item) => (
+                      <Moment key={item.title} item={item} edition={edition} />
+                    ))}
+                  </div>
                 ) : (
                   <div>
                     {parallel && (
