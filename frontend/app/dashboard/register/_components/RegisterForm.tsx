@@ -108,7 +108,8 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
         <fieldset className="grid gap-3 sm:grid-cols-2" disabled={Boolean(paidMode)}>
           <legend className="sr-only">Mode of attendance</legend>
           {baseModes.map((mode) => {
-            const closed = isInPersonMode(mode.name) && !REGISTRATION.inPersonOpen && !paid.has(mode.id);
+            const closed =
+              !paid.has(mode.id) && (!mode.isOpen || (isInPersonMode(mode.name) && !REGISTRATION.inPersonOpen));
             return (
               <label
                 key={mode.id}
@@ -145,7 +146,11 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
                 </span>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-xl font-extrabold tracking-tight">{formatToman(mode.price)}</span>
-                  {closed && <span className="text-sm font-semibold">Capacity is full</span>}
+                  {closed && (
+                    <span className="text-sm font-semibold">
+                      {mode.isOpen ? 'Capacity is full' : 'Registration closed'}
+                    </span>
+                  )}
                 </span>
               </label>
             );

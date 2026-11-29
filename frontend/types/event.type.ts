@@ -88,6 +88,8 @@ export interface AttendanceMode {
   /** Toman. */
   price: number;
   isNationalCodeRequired: boolean;
+  /** Whether it can be bought right now; a closed mode stays listed but can't be picked. */
+  isOpen: boolean;
   addons: PlanAddon[];
 }
 

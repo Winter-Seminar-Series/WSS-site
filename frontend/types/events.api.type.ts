@@ -89,6 +89,8 @@ export interface ParticipationPlanResponse {
     sessions: WorkshopSessionResponse[];
   } | null;
   mode_of_attendance: ModeOfAttendanceResponse | null;
+  /** Whether it can be bought right now. Absent from older backends. */
+  is_open?: boolean;
   /** Absent from older backends. */
   addons?: PlanAddonResponse[];
 }

@@ -193,6 +193,7 @@ export async function getAttendanceModes(eventId: number): Promise<AttendanceMod
             name: plan.mode_of_attendance.name,
             price: plan.price / RIAL_PER_TOMAN,
             isNationalCodeRequired: plan.mode_of_attendance.is_national_code_required,
+            isOpen: plan.is_open ?? true,
             addons: toAddons(plan),
           },
         ]
