@@ -52,6 +52,12 @@ export interface VideoLicense {
 
 /** Shared result type for Server Actions: expected failures are values, not throws. */
 /** The participant's CV for one edition. Every edition has its own; none is carried over. */
+export interface LabBrochure {
+  labName: string;
+  /** Signed URL; it expires, so the dashboard page fetches it fresh. */
+  url: string;
+}
+
 export interface Cv {
   fileName: string;
   /** Bytes. */

@@ -83,14 +83,24 @@ export function PlanPickerSkeleton() {
   );
 }
 
-/** An upload card: the poster and CV tabs. */
-export function UploadSkeleton({ label = 'Loading your poster submission' }: { label?: string }) {
+/** Upload cards: one on the CV tab, two on the poster tab (poster and lab brochure). */
+export function UploadSkeleton({
+  label = 'Loading your poster submission',
+  cards = 1,
+}: {
+  label?: string;
+  cards?: number;
+}) {
   return (
     <LoadingRegion label={label}>
-      <div aria-hidden className={CARD}>
-        <CardHeading />
-        <Skeleton className="h-52 w-full rounded-2xl" />
-        <Skeleton className="mt-5 h-11 w-36 rounded-full" />
+      <div className="flex flex-col gap-5 md:gap-6">
+        {Array.from({ length: cards }, (_, index) => (
+          <div key={index} aria-hidden className={CARD}>
+            <CardHeading />
+            <Skeleton className="h-52 w-full rounded-2xl" />
+            <Skeleton className="mt-5 h-11 w-36 rounded-full" />
+          </div>
+        ))}
       </div>
     </LoadingRegion>
   );

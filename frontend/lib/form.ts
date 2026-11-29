@@ -41,7 +41,8 @@ export function validationState(error: ZodError, formData?: FormData): FormState
 const API_FIELDS: Record<string, string> = {
   old_password: 'currentPassword',
   new_password: 'password',
-  image: 'poster',
+  // The poster API calls its file `image`; both upload forms on the poster tab name it `file`.
+  image: 'file',
 };
 
 /** Django uses nested snake_case paths; the form controls use camelCase names. */

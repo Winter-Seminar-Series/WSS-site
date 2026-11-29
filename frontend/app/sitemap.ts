@@ -16,6 +16,7 @@ const PAGE_PRIORITY: Record<EditionPage, number> = {
   'poster-session': 0.7,
   timeline: 0.6,
   'lab-talks': 0.8,
+  'lab-lounge': 0.7,
   about: 0.9,
   advisors: 0.85,
 };

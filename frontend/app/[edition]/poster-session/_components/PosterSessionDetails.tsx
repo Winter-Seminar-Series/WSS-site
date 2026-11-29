@@ -1,12 +1,13 @@
 import { Award, CalendarDays, Clock3, Download, MapPin, Medal, Send, Trophy, Upload, UsersRound } from 'lucide-react';
 import Image from 'next/image';
 
+import { POSTER_SESSION_SLOT } from '@/lib/poster-session';
 import { LinkButton, buttonClasses } from '@/ui/Button';
 import { SectionHeading } from '@/ui/SectionHeading';
 
-const SUBMISSION_HREF = '/dashboard/poster-session';
+const SUBMISSION_HREF = '/dashboard/poster';
 const VENUE_HREF = 'https://maps.app.goo.gl/A24SRLUYxWioobQw6';
-const SESSION_HOURS = '14:00–15:30';
+const SESSION_HOURS = POSTER_SESSION_SLOT.hours;
 
 const AWARDS = [
   { name: 'First place', amount: 40, Icon: Trophy },

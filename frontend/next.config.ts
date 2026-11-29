@@ -23,7 +23,8 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
-      { source: '/dashboard/posterSession', destination: '/dashboard/poster-session', permanent: true },
+      { source: '/dashboard/posterSession', destination: '/dashboard/poster', permanent: true },
+      { source: '/dashboard/poster-session', destination: '/dashboard/poster', permanent: true },
       // The current edition has one URL: the unprefixed one. Temporary, because the prefixed URL becomes the
       // canonical one the day the next edition launches.
       { source: `/${CURRENT_EDITION.slug}/:path*`, destination: '/:path*', permanent: false },
@@ -82,7 +83,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       // nginx proxies to the container by its compose service name.
       allowedOrigins: ['wss-sharif.com', 'frontend:3000'],
-      // Uploads go through Server Actions: posters (10 MB) and CVs (5 MB), plus multipart overhead. The default is
+      // Uploads go through Server Actions: posters and lab brochures (10 MB) and CVs (5 MB), plus multipart overhead. The default is
       // 1 MB. nginx allows 20 MB.
       bodySizeLimit: '12mb',
     },

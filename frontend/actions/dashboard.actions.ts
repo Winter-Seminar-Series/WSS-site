@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache';
 
 import { deleteCv, uploadCv } from '@/api/cv.api';
+import { uploadLabBrochure } from '@/api/lab-lounge.api';
 import { uploadPoster } from '@/api/poster-session.api';
 import { getStreamLink } from '@/api/stream.api';
 import { MAX_CV_BYTES } from '@/lib/dashboard';
 import { CURRENT_EDITION } from '@/lib/editions';
-import { errorMessage, formError } from '@/lib/form';
+import { errorMessage, formError, formValues } from '@/lib/form';
 import type { FormState } from '@/lib/form';
 import type { ActionResult } from '@/types/participant.type';
 
@@ -22,23 +23,59 @@ export async function streamLinkAction(eventId: number): Promise<ActionResult<st
   }
 }
 
-export async function uploadPosterAction(_state: FormState, formData: FormData): Promise<FormState> {
-  const file = formData.get('poster');
-  const invalidPoster = (message: string): FormState => ({ error: message, fieldErrors: { poster: [message] } });
-  if (!(file instanceof File) || file.size === 0) return invalidPoster('Choose a PDF to upload.');
-  if (file.type !== 'application/pdf') return invalidPoster('Posters must be PDF files.');
-  if (file.size > MAX_POSTER_BYTES) return invalidPoster('Posters must be 10MB or smaller.');
+const LAB_NAME_MAX_LENGTH = 200;
 
-  if (new TextDecoder().decode(await file.slice(0, 4).arrayBuffer()) !== '%PDF')
-    return invalidPoster('Choose a valid PDF file.');
+type PdfCheck = { file: File } | { error: string };
+
+/** The checks the API repeats, so a wrong file fails before it is uploaded. */
+async function checkPdf(value: FormDataEntryValue | null, label: string): Promise<PdfCheck> {
+  if (!(value instanceof File) || value.size === 0) return { error: 'Choose a PDF to upload.' };
+  if (value.type !== 'application/pdf') return { error: `${label} must be PDF files.` };
+  if (value.size > MAX_POSTER_BYTES) return { error: `${label} must be 10MB or smaller.` };
+  if (new TextDecoder().decode(await value.slice(0, 4).arrayBuffer()) !== '%PDF')
+    return { error: 'Choose a valid PDF file.' };
+  return { file: value };
+}
+
+const invalidFile = (message: string, formData?: FormData): FormState => ({
+  error: message,
+  fieldErrors: { file: [message] },
+  ...(formData ? { values: formValues(formData) } : {}),
+});
+
+export async function uploadPosterAction(_state: FormState, formData: FormData): Promise<FormState> {
+  const checked = await checkPdf(formData.get('file'), 'Posters');
+  if ('error' in checked) return invalidFile(checked.error);
 
   try {
-    await uploadPoster(CURRENT_EDITION.eventId, file, formData.get('replace') === 'true');
+    await uploadPoster(CURRENT_EDITION.eventId, checked.file, formData.get('replace') === 'true');
   } catch (error) {
     return formError(error);
   }
-  revalidatePath('/dashboard/poster-session');
+  revalidatePath('/dashboard/poster');
   return { success: 'Poster uploaded.' };
+}
+
+export async function uploadLabBrochureAction(_state: FormState, formData: FormData): Promise<FormState> {
+  const labName = String(formData.get('labName') ?? '').trim();
+  if (!labName) {
+    const message = 'Enter the name of your lab.';
+    return { error: message, fieldErrors: { labName: [message] }, values: formValues(formData) };
+  }
+  if (labName.length > LAB_NAME_MAX_LENGTH) {
+    const message = `Keep the lab name under ${LAB_NAME_MAX_LENGTH} characters.`;
+    return { error: message, fieldErrors: { labName: [message] }, values: formValues(formData) };
+  }
+  const checked = await checkPdf(formData.get('file'), 'Brochures');
+  if ('error' in checked) return invalidFile(checked.error, formData);
+
+  try {
+    await uploadLabBrochure(CURRENT_EDITION.eventId, labName, checked.file, formData.get('replace') === 'true');
+  } catch (error) {
+    return formError(error, formData);
+  }
+  revalidatePath('/dashboard/poster');
+  return { success: 'Brochure uploaded.' };
 }
 
 /**

@@ -63,6 +63,14 @@ export interface PosterImageResponse {
   image: string | null;
 }
 
+/** `/lab-lounge/:event_id/brochure/`: the brochure the participant sent for their lab. */
+export interface LabBrochureResponse {
+  lab_name: string;
+  /** Signed URL. */
+  file: string;
+  updated_at: string;
+}
+
 /** `/cv/:event_id/`: the participant's CV for one edition. */
 export interface CvResponse {
   /** Signed URL; it expires, so it is fetched fresh for every download (app/dashboard/cv/file). */

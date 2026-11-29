@@ -45,9 +45,9 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     phone: 'bar',
   },
   {
-    href: '/dashboard/poster-session',
+    href: '/dashboard/poster',
     label: 'Posters',
-    description: 'Submit your poster for the poster session competition.',
+    description: 'Submit your poster for the competition, or your lab’s brochure for the Lab Lounge.',
     Icon: FileImage,
     visible: true,
     phone: 'bar',
@@ -90,6 +90,7 @@ export const DASHBOARD_TABS: DashboardTab[] = [
 export const REGISTRATION = {
   inPersonOpen: true,
   posterSubmissionOpen: true,
+  labBrochureSubmissionOpen: true,
   /** The API also stops taking CVs once the edition's last day is over. */
   cvSubmissionOpen: true,
 } as const;
