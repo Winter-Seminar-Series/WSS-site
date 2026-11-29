@@ -2,7 +2,7 @@ import base64
 import binascii
 
 from django.core.files.storage import default_storage
-from django.db.models import Prefetch, QuerySet, Sum
+from django.db.models import Count, Prefetch, QuerySet, Sum
 from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.utils.decorators import method_decorator
@@ -117,6 +117,7 @@ def plans_of_edition(event_id: int) -> QuerySet[ParticipationPlan]:
     addons = PlanAddon.objects.annotate(sold=Coalesce(Sum('purchases__quantity'), 0)).order_by('id')
     return (
         ParticipationPlan.objects.filter(event_id=event_id)
+        .annotate(taken=Count('participation'))
         .select_related('event', 'workshop', 'mode_of_attendance')
         .prefetch_related(
             Prefetch('workshop__workshopsession_set', queryset=sessions),

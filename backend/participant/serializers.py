@@ -133,10 +133,15 @@ class ParticipationPlanSerializer(serializers.ModelSerializer):
     workshop = WorkshopSerializer()
     mode_of_attendance = ModeOfAttendanceSerializer()
     addons = PlanAddonSerializer(many=True, read_only=True)
+    is_full = serializers.SerializerMethodField()
 
     class Meta:
         model = ParticipationPlan
-        fields = ('id', 'price', 'event', 'kind', 'workshop', 'mode_of_attendance', 'is_open', 'addons')
+        fields = ('id', 'price', 'event', 'kind', 'workshop', 'mode_of_attendance', 'is_open', 'is_full', 'addons')
+
+    def get_is_full(self, plan: ParticipationPlan) -> bool:
+        """Whether every place is taken. A hint for the page, which never sees the count; checkout counts again."""
+        return plan.capacity is not None and plan.taken >= plan.capacity
 
 
 class ParticipationSerializer(serializers.ModelSerializer):
