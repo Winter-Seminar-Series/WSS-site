@@ -108,7 +108,7 @@ export function LabLoungeDetails() {
                 href={VENUE_HREF}
                 className="inline-flex min-h-11 flex-col justify-center font-bold text-brand-strong underline underline-offset-4"
               >
-                Computer Engineering faculty lobby
+                Computer Engineering faculty
                 <span className="text-sm font-medium text-muted">Sharif University of Technology</span>
               </a>
             </dd>
@@ -123,7 +123,7 @@ export function LabLoungeDetails() {
           <div className="space-y-4 text-lg leading-relaxed text-muted [&_strong]:text-ink">
             <p>
               In past editions, labs presented themselves on stage in <strong>Lab Talks</strong>. This year we made it a
-              conversation. The Lab Lounge is an <strong>in-person session in the lobby</strong> where you can walk from
+              conversation. The Lab Lounge is an <strong>in-person, interactive space</strong> where you can walk from
               lab to lab, ask questions, get information and make connections.
             </p>
             <p>
