@@ -58,5 +58,9 @@ GRANT SELECT (id) ON spotplayer_spotplayerlicense TO grafana_reader;
 REVOKE ALL ON participant_cv FROM grafana_reader;
 GRANT SELECT (id, user_id, event_id, size, uploaded_at, updated_at) ON participant_cv TO grafana_reader;
 
+-- Lab Lounge brochures: countable per edition and lab; the stored path stays hidden, like the CVs'.
+REVOKE ALL ON core_labloungebrochure FROM grafana_reader;
+GRANT SELECT (id, user_id, event_id, lab_name, uploaded_at, updated_at) ON core_labloungebrochure TO grafana_reader;
+
 REVOKE ALL ON staff_staff FROM grafana_reader;
 GRANT SELECT (id, name, designation) ON staff_staff TO grafana_reader;
