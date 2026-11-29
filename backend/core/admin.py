@@ -6,6 +6,7 @@ from django.http import HttpResponse
 from core.models import (
     CareerStep,
     Event,
+    LabLoungeBrochure,
     LabTalk,
     Organization,
     PosterSession,
@@ -121,3 +122,13 @@ class PosterSessionImageAdmin(admin.ModelAdmin):
     list_select_related = ('user', 'event')
     search_fields = ('user__username', 'user__email')
     raw_id_fields = ('user',)
+
+
+@admin.register(LabLoungeBrochure)
+class LabLoungeBrochureAdmin(admin.ModelAdmin):
+    list_display = ('lab_name', 'user', 'event', 'file', 'updated_at')
+    list_filter = ('event',)
+    list_select_related = ('user', 'event')
+    search_fields = ('lab_name', 'user__username', 'user__email')
+    raw_id_fields = ('user',)
+    readonly_fields = ('uploaded_at', 'updated_at')

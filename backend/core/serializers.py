@@ -5,6 +5,7 @@ from rest_framework import serializers
 from core.models import (
     CareerStep,
     Event,
+    LabLoungeBrochure,
     Organization,
     PosterSessionImage,
     RoundTable,
@@ -96,6 +97,19 @@ class WorkshopSerializer(serializers.ModelSerializer):
         fields = ('name', 'description', 'sessions', 'poster', 'thumbnail', 'poster_blurhash', 'thumbnail_blurhash')
 
 
+def validate_pdf(file, *, max_size: int, label: str):
+    if file.size > max_size:
+        raise serializers.ValidationError(
+            f'The {label} must be {max_size // (1024 * 1024)} MB or smaller.', code='file_too_large'
+        )
+    position = file.tell()
+    signature = file.read(4)
+    file.seek(position)
+    if signature != b'%PDF':
+        raise serializers.ValidationError('Choose a valid PDF file.', code='invalid_pdf')
+    return file
+
+
 class PosterSessionImageSerializer(serializers.ModelSerializer):
     MAX_SIZE = 10 * 1024 * 1024
 
@@ -106,11 +120,19 @@ class PosterSessionImageSerializer(serializers.ModelSerializer):
         fields = ('image',)
 
     def validate_image(self, file):
-        if file.size > self.MAX_SIZE:
-            raise serializers.ValidationError('The poster must be 10 MB or smaller.', code='file_too_large')
-        position = file.tell()
-        signature = file.read(4)
-        file.seek(position)
-        if signature != b'%PDF':
-            raise serializers.ValidationError('Choose a valid PDF file.', code='invalid_pdf')
-        return file
+        return validate_pdf(file, max_size=self.MAX_SIZE, label='poster')
+
+
+class LabLoungeBrochureSerializer(serializers.ModelSerializer):
+    MAX_SIZE = 10 * 1024 * 1024
+
+    file = serializers.FileField(validators=[FileExtensionValidator(['pdf'])])
+    lab_name = serializers.CharField(max_length=200, trim_whitespace=True)
+
+    class Meta:
+        model = LabLoungeBrochure
+        fields = ('lab_name', 'file', 'updated_at')
+        read_only_fields = ('updated_at',)
+
+    def validate_file(self, file):
+        return validate_pdf(file, max_size=self.MAX_SIZE, label='brochure')

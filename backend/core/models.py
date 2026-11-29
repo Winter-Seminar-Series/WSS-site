@@ -207,3 +207,22 @@ class PosterSessionImage(models.Model):
 
     def __str__(self):
         return f"Poster Image of {self.user.username} - {self.event}"
+
+
+class LabLoungeBrochure(models.Model):
+    """A lab's brochure for the Lab Lounge, sent by one of its members. One per user within one edition."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    event = models.ForeignKey(Event, on_delete=models.PROTECT)
+    lab_name = models.CharField(max_length=200)
+    file = models.FileField(upload_to=UniqueUploadPath('lab-brochures'))
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('user', 'event'), name='unique_lab_brochure_per_user_event'),
+        ]
+
+    def __str__(self):
+        return f'{self.lab_name} brochure - {self.event}'

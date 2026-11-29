@@ -25,4 +25,10 @@ urlpatterns = [
         name='edition-poster-session-image-create',
     ),
     path('poster-session/<int:event_id>/', views.PosterSessionListView.as_view(), name='poster-sessions'),
+    path('lab-lounge/<int:event_id>/brochure/', views.LabLoungeBrochureView.as_view(), name='lab-lounge-brochure'),
+    path(
+        'lab-lounge/<int:event_id>/brochure/create/',
+        views.LabLoungeBrochureCreateView.as_view(),
+        name='lab-lounge-brochure-create',
+    ),
 ]

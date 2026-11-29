@@ -9,7 +9,7 @@ from django.core.management import CommandError, call_command
 from django.test import override_settings
 
 from common.testing import APITest, make_event, make_participant, make_seminar, make_speaker
-from core.models import CareerStep, LabTalk, Organization, PosterSession, PosterSessionImage, RoundTable, SubEvent
+from core.models import CareerStep, LabLoungeBrochure, LabTalk, Organization, PosterSession, PosterSessionImage, RoundTable, SubEvent
 
 IN_MEMORY_STORAGE = {
     'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
@@ -163,6 +163,58 @@ class PosterSubmissionTests(APITest):
         image = SimpleUploadedFile('poster.exe', b'MZ', content_type='application/octet-stream')
         response = self.client.post('/api/poster-session/image/create/', {'image': image}, format='multipart')
         self.assertEqual(response.status_code, 400)
+
+
+@override_settings(STORAGES=IN_MEMORY_STORAGE)
+class LabLoungeBrochureTests(APITest):
+    def setUp(self):
+        super().setUp()
+        self.participant = make_participant()
+        self.event = make_event()
+        self.url = f'/api/lab-lounge/{self.event.pk}/brochure/'
+
+    def pdf(self, size: int = 100):
+        return SimpleUploadedFile('brochure.pdf', b'%PDF' + b'0' * size, content_type='application/pdf')
+
+    def submit(self, **data):
+        payload = {'lab_name': 'Data Lab', 'file': self.pdf(), **data}
+        return self.client.post(f'{self.url}create/', payload, format='multipart')
+
+    def test_requires_sign_in(self):
+        self.assertEqual(self.submit().status_code, 401)
+
+    def test_nothing_submitted_is_a_404(self):
+        self.authenticate(self.participant)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_unknown_edition_is_a_404(self):
+        self.authenticate(self.participant)
+        response = self.client.post('/api/lab-lounge/999999/brochure/create/', {'lab_name': 'X', 'file': self.pdf()})
+        self.assertEqual(response.status_code, 404)
+
+    def test_submit_then_replace(self):
+        self.authenticate(self.participant)
+        created = self.submit()
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json()['lab_name'], 'Data Lab')
+        self.assertTrue(self.client.get(self.url).json()['file'])
+
+        self.assertEqual(self.submit().status_code, 409)
+
+        replaced = self.client.put(self.url, {'lab_name': 'Vision Lab', 'file': self.pdf()}, format='multipart')
+        self.assertEqual(replaced.status_code, 200)
+        brochure = LabLoungeBrochure.objects.get(user=self.participant.user)
+        self.assertEqual(brochure.lab_name, 'Vision Lab')
+
+    def test_needs_a_lab_name(self):
+        self.authenticate(self.participant)
+        self.assertEqual(self.submit(lab_name='  ').status_code, 400)
+
+    def test_rejects_files_that_are_not_pdfs(self):
+        self.authenticate(self.participant)
+        fake = SimpleUploadedFile('brochure.pdf', b'MZ', content_type='application/pdf')
+        self.assertEqual(self.submit(file=fake).status_code, 400)
+        self.assertFalse(LabLoungeBrochure.objects.exists())
 
 
 class LoadCareersTests(APITest):
