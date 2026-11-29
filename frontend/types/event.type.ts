@@ -90,6 +90,8 @@ export interface AttendanceMode {
   isNationalCodeRequired: boolean;
   /** Whether it can be bought right now; a closed mode stays listed but can't be picked. */
   isOpen: boolean;
+  /** No places left: capacity is full. */
+  isFull: boolean;
   addons: PlanAddon[];
 }
 

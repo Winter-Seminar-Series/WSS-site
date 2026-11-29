@@ -91,6 +91,8 @@ export interface ParticipationPlanResponse {
   mode_of_attendance: ModeOfAttendanceResponse | null;
   /** Whether it can be bought right now. Absent from older backends. */
   is_open?: boolean;
+  /** Whether every place is taken. Absent from older backends; checkout counts again. */
+  is_full?: boolean;
   /** Absent from older backends. */
   addons?: PlanAddonResponse[];
 }

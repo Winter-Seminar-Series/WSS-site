@@ -109,7 +109,8 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
           <legend className="sr-only">Mode of attendance</legend>
           {baseModes.map((mode) => {
             const closed =
-              !paid.has(mode.id) && (!mode.isOpen || (isInPersonMode(mode.name) && !REGISTRATION.inPersonOpen));
+              !paid.has(mode.id) &&
+              (!mode.isOpen || mode.isFull || (isInPersonMode(mode.name) && !REGISTRATION.inPersonOpen));
             return (
               <label
                 key={mode.id}
