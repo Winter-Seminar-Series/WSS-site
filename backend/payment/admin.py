@@ -23,9 +23,28 @@ def latest_edition() -> Event | None:
 class CsvImportForm(forms.Form):
     csv_file = forms.FileField()
 
+class DiscountAvailabilityFilter(admin.SimpleListFilter):
+    title = 'availability'
+    parameter_name = 'available'
+
+    def lookups(self, request, model_admin):
+        return (('yes', 'Has uses left'), ('no', 'Used up'))
+
+    def queryset(self, request, queryset):
+        # Mirrors PaymentDiscount.is_available: -1 is unlimited.
+        available = Q(count=PaymentDiscount.UNLIMITED) | Q(count__gt=0)
+        if self.value() == 'yes':
+            return queryset.filter(available)
+        if self.value() == 'no':
+            return queryset.exclude(available)
+        return queryset
+
+
 class PaymentDiscountAdmin(ExportCSVMixin, admin.ModelAdmin):
     search_fields = ('code',)
-    list_display = ('code', 'percentage', 'amount', 'count')
+    list_display = ('code', 'event', 'percentage', 'amount', 'count')
+    list_filter = ('event', DiscountAvailabilityFilter, 'percentage')
+    list_select_related = ('event',)
     actions = ["export_as_csv"]
 
     change_list_template = "discount_changelist.html"
