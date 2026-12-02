@@ -51,17 +51,33 @@ class PaymentDiscountAdmin(ExportCSVMixin, admin.ModelAdmin):
 
     def import_from_csv(self, request):
         if request.method == 'POST':
-            csv_file = request.FILES["csv_file"]
-            reader = csv.reader(codecs.iterdecode(csv_file, 'UTF-8'))
-            for row in reader:
-                _, created = PaymentDiscount.objects.get_or_create(
-                    event=latest_edition(),
-                    code=row[0],
-                    percentage=row[1],
-                    amount=row[2],
-                    count=row[3]
-                )
-            self.message_user(request, "Your csv file has been imported")
+            # Header row: code,percentage,amount,count and optionally event (an Event id; default the latest edition).
+            reader = csv.DictReader(codecs.iterdecode(request.FILES["csv_file"], 'utf-8-sig'))
+            created, skipped, line = [], [], 1
+            try:
+                with transaction.atomic():
+                    for line, row in enumerate(reader, start=2):
+                        row = {key.strip().lower(): (value or '').strip() for key, value in row.items() if key}
+                        if not row.get('code'):
+                            continue
+                        event = Event.objects.get(pk=row['event']) if row.get('event') else latest_edition()
+                        _, is_new = PaymentDiscount.objects.get_or_create(
+                            code=row['code'],
+                            defaults={
+                                'event': event,
+                                'percentage': row.get('percentage') or 0,
+                                'amount': row.get('amount') or 0,
+                                'count': row.get('count') or PaymentDiscount.UNLIMITED,
+                            },
+                        )
+                        (created if is_new else skipped).append(row['code'])
+            except Exception as error:  # Nothing is saved; tell the admin which line is wrong instead of a 500.
+                self.message_user(request, f'Import failed at line {line}: {error!r}. Nothing was imported.', messages.ERROR)
+                return redirect("..")
+            summary = f'Created {len(created)} code(s).'
+            if skipped:
+                summary += f' Skipped {len(skipped)} that already exist: {", ".join(skipped)}.'
+            self.message_user(request, summary)
             return redirect("..")
         form = CsvImportForm()
         payload = {"form": form}
