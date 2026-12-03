@@ -125,7 +125,7 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
     eventId: 11,
     label: '11th WSS',
     title: '11th Winter Seminar Series',
-    tagline: ARCHIVE_TAGLINE,
+    tagline: 'On the Horizon of the Super-Agentic Era',
     dateRange: 'December 17–18, 2026',
     startDate: '2026-12-17',
     endDate: '2026-12-18',
