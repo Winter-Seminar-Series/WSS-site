@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<'/[edition]/poster-
     edition,
     'Poster Session',
     edition.slug === '11th'
-      ? 'Present your research at Sharif University of Technology on December 17, 2026. Submit by December 4 to compete for 100 million Tomans in prizes.'
+      ? 'Present your research at Sharif University of Technology on December 17, 2026. Submit by December 8 to compete for 100 million Tomans in prizes.'
       : 'Present your research at the Winter Seminar Series poster session: format, judging, awards and submission requirements.',
     '/poster-session',
   );

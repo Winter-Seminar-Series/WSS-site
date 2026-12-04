@@ -125,7 +125,7 @@ export function PosterSessionDetails() {
           <ol className="mt-7 grid gap-4 md:grid-cols-3">
             <li className="rounded-2xl border border-line bg-canvas p-5 md:p-6">
               <p className="text-sm font-bold text-brand-strong">
-                By <time dateTime="2026-12-04">Friday, December 4, 2026</time> · 13 Azar 1405
+                By <time dateTime="2026-12-08">Tuesday, December 8, 2026</time> · 17 Azar 1405
               </p>
               <h3 className="mt-2 text-xl font-extrabold">1. Submit your poster</h3>
               <p className="mt-3 leading-relaxed text-muted">
@@ -138,7 +138,7 @@ export function PosterSessionDetails() {
             </li>
             <li className="rounded-2xl border border-line bg-canvas p-5 md:p-6">
               <p className="text-sm font-bold text-brand-strong">
-                Results on <time dateTime="2026-12-08">Tuesday, December 8, 2026</time> · 17 Azar 1405
+                Results on <time dateTime="2026-12-12">Saturday, December 12, 2026</time> · 21 Azar 1405
               </p>
               <h3 className="mt-2 text-xl font-extrabold">2. Initial review</h3>
               <p className="mt-3 leading-relaxed text-muted">
