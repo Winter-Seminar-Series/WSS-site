@@ -60,6 +60,7 @@ class SubEvent(BlurHashMixin, models.Model):
     VENUE_CHOICES = (
         ('V', 'Virtual'),
         ('P', 'Physical'),
+        ('H', 'Hybrid'),
     )
 
     event = models.ForeignKey(Event, on_delete=models.CASCADE)

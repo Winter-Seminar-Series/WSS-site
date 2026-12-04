@@ -32,7 +32,7 @@ export interface SubEventResponse {
   starting_time: string;
   ending_time: string;
   date: string;
-  venue: 'V' | 'P';
+  venue: 'V' | 'P' | 'H';
   link?: string;
   poster: string | null;
   thumbnail: string | null;

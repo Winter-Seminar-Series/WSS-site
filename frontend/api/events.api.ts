@@ -42,6 +42,11 @@ function toAddons(plan: ParticipationPlanResponse): PlanAddon[] {
   }));
 }
 
+const VENUES = { P: 'in-person', V: 'online', H: 'hybrid' } as const satisfies Record<
+  SubEventResponse['venue'],
+  SubEvent['venue']
+>;
+
 const SUB_EVENT_ENDPOINTS: Record<SubEventKind, string> = {
   seminar: 'seminar',
   'round-table': 'round-table',
@@ -81,7 +86,7 @@ async function toSubEvent(
     date: subEvent.date,
     startTime: subEvent.starting_time,
     endTime: subEvent.ending_time,
-    venue: subEvent.venue === 'P' ? 'in-person' : 'online',
+    venue: VENUES[subEvent.venue],
     link: parseHttpUrl(subEvent.link)?.href ?? null,
     poster: subEvent.poster,
     posterBlur: blurDataUrl(subEvent.poster_blurhash),

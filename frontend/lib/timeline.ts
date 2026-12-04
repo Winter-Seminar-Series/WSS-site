@@ -46,7 +46,7 @@ export function buildTimeline(sessions: SubEvent[], agenda: AgendaItem[], stream
   const entries: (TimelineEntry & { date: string })[] = [
     ...[...slots.values()].map((group) => {
       const [first] = group as [SubEvent, ...SubEvent[]];
-      const venue: Venue = first.venue === 'online' ? 'online' : streamsInPerson ? 'hybrid' : 'in-person';
+      const venue: Venue = first.venue === 'in-person' && streamsInPerson ? 'hybrid' : first.venue;
       const end =
         group
           .map((session) => clock(session.endTime))

@@ -46,7 +46,7 @@ export interface SubEvent {
   /** `HH:MM:SS`, Tehran. */
   startTime: string;
   endTime: string;
-  venue: 'in-person' | 'online';
+  venue: 'in-person' | 'online' | 'hybrid';
   /** Where to join or follow the session; `null` when none is set or it is not an http(s) URL. */
   link: string | null;
   poster: string | null;
