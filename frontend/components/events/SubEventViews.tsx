@@ -156,7 +156,14 @@ export async function SubEventPage({ edition, kind, id }: DetailProps) {
         image={edition.heroImage}
         title={subEvent.name}
         back={{ href: editionHref(edition, section.path), label: section.title }}
-        meta={<SessionMeta date={subEvent.date} startTime={subEvent.startTime} endTime={subEvent.endTime} />}
+        meta={
+          <SessionMeta
+            date={subEvent.date}
+            startTime={subEvent.startTime}
+            endTime={subEvent.endTime}
+            venue={subEvent.venue}
+          />
+        }
         action={subEvent.link && <SessionLink href={subEvent.link} />}
         poster={subEvent.poster}
         posterBlur={subEvent.posterBlur}
