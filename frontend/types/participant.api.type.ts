@@ -1,5 +1,5 @@
 export type Gender = 'M' | 'F' | 'O';
-export type Grade = 'B' | 'M' | 'P';
+export type Grade = 'S' | 'B' | 'M' | 'P';
 
 export interface TokenPairResponse {
   access: string;

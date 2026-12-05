@@ -16,6 +16,7 @@ class ParticipantInfo(models.Model):
         ('O', 'Other')
     )
     GRADE_CHOICES = (
+        ('S', 'School Student'),
         ('B', 'Bachelor'),
         ('M', 'Master'),
         ('P', 'PhD'),

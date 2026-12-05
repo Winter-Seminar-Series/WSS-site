@@ -86,6 +86,7 @@ export const INTRODUCTION_METHODS = [
 ] as const;
 
 export const GRADES = [
+  { value: 'S', label: 'School Student' },
   { value: 'B', label: 'Bachelor' },
   { value: 'M', label: 'Master' },
   { value: 'P', label: 'PhD or Higher' },

@@ -75,7 +75,7 @@ const profileSchema = z.object({
     .trim()
     .optional()
     .transform((value) => value ?? ''),
-  grade: z.enum(['B', 'M', 'P'], { errorMap: () => ({ message: 'Choose your grade.' }) }),
+  grade: z.enum(['S', 'B', 'M', 'P'], { errorMap: () => ({ message: 'Choose your grade.' }) }),
   introductionMethod: requiredChoice('Tell us how you heard about us.'),
   linkedin: optionalText,
   github: optionalText,
