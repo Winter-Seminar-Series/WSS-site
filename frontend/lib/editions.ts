@@ -142,14 +142,7 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
     ],
     sponsors: [
       { name: 'Nobitex', href: 'https://nobitex.ir/', src: '/images/partners/nobitex.svg', width: 294, height: 72 },
-      {
-        name: 'Mofid',
-        href: 'https://emofid.com/',
-        src: '/images/partners/mofid.svg',
-        width: 339,
-        height: 43,
-        maxWidth: 160,
-      },
+      { name: 'Mofid', href: 'https://emofid.com/', src: '/images/partners/mofid-2026.svg', width: 1076, height: 454 },
       { name: 'Sotoon', href: 'https://sotoon.ir/', src: '/images/partners/sotoon.svg', width: 204, height: 78 },
       { name: 'Jabama', href: 'https://www.jabama.com/', src: '/images/partners/jabama.svg', width: 190, height: 50 },
       { name: 'APK Group', href: 'https://apk-group.net/', src: '/images/partners/apk.svg', width: 141, height: 45 },
