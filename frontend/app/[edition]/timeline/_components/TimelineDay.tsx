@@ -13,12 +13,7 @@ import type { TimelineDay as Day, Venue } from '@/lib/timeline';
 import type { SubEvent } from '@/types/event.type';
 import { LinkButton } from '@/ui/Button';
 
-// A hybrid session shows both badges: people pick one way to attend.
-const VENUES: Record<Venue, ('in-person' | 'online')[]> = {
-  'in-person': ['in-person'],
-  online: ['online'],
-  hybrid: ['in-person', 'online'],
-};
+const VENUES: Record<Venue, string> = { 'in-person': 'In person', online: 'Online', hybrid: 'Hybrid' };
 
 const MOMENT_ICONS: Record<AgendaItem['kind'], LucideIcon> = {
   registration: BadgeCheck,
@@ -203,16 +198,9 @@ export function TimelineDay({ day, number, edition }: Props) {
                   <p className="text-sm font-medium text-muted">
                     to <time dateTime={entry.end}>{formatClock(entry.end)}</time>
                   </p>
-                  <p className="flex flex-wrap gap-1 md:mt-2 md:justify-end">
-                    {VENUES[entry.venue].map((venue) => (
-                      <span
-                        key={venue}
-                        className="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-xs font-bold text-ink/70 ring-1 ring-line-soft"
-                      >
-                        {venue === 'online' && <Radio className="size-3" aria-hidden />}
-                        {venue === 'online' ? 'Online' : 'In person'}
-                      </span>
-                    ))}
+                  <p className="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-xs font-bold text-ink/70 ring-1 ring-line-soft md:mt-2">
+                    {entry.venue !== 'in-person' && <Radio className="size-3" aria-hidden />}
+                    {VENUES[entry.venue]}
                   </p>
                 </div>
 
