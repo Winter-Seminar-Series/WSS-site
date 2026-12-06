@@ -30,11 +30,21 @@ interface Props {
   heldAddons: Record<number, number>;
   nationalCode: string;
   isProfileComplete: boolean;
+  /** From a referral link (`?ref=`), already normalised; '' when there is none. */
+  initialReferralCode: string;
 }
 
 const INITIAL_STATE: FormState = {};
 
-export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nationalCode, isProfileComplete }: Props) {
+export function RegisterForm({
+  modes,
+  workshops,
+  paidPlanIds,
+  heldAddons,
+  nationalCode,
+  isProfileComplete,
+  initialReferralCode,
+}: Props) {
   const paid = new Set(paidPlanIds);
   const lunchMode = modes.find((mode) => isLunchAddOn(mode.name));
   const baseModes = modes.filter((mode) => mode !== lunchMode);
@@ -50,6 +60,8 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
   const [addonQuantities, setAddonQuantities] = useState<Record<number, number>>({});
   const [discountInput, setDiscountInput] = useState('');
   const [discountCode, setDiscountCode] = useState('');
+  const [referralInput, setReferralInput] = useState(initialReferralCode);
+  const [referralCode, setReferralCode] = useState(initialReferralCode);
   const [clientError, setClientError] = useState('');
   const [nationalCodeState, nationalCodeAction] = useActionState(updateNationalCodeAction, INITIAL_STATE);
 
@@ -76,8 +88,12 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
   const hasOrder = plans.length > 0 || addons.length > 0;
   const savedNationalCode = nationalCodeState.success ? (nationalCodeState.values?.nationalCode ?? '') : nationalCode;
   const needsNationalCode = Boolean(effectiveMode?.isNationalCodeRequired);
+  // A referral credits someone's first registration in the edition; afterwards the API ignores the code.
+  const acceptsReferral = paid.size === 0;
+  const typedReferralCode = toLatinDigits(referralInput.trim()).toUpperCase();
+  const order = { plans, addons, discountCode, referralCode: acceptsReferral ? referralCode : '' };
 
-  const quote = useQuote({ plans, addons, discountCode });
+  const quote = useQuote(order);
   const checkout = useCheckout();
 
   const onCheckout = () => {
@@ -85,7 +101,9 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
     if (!isProfileComplete) return setClientError('Please complete your profile before checking out.');
     if (!hasOrder) return setClientError('Choose a mode of attendance first.');
     if (needsNationalCode && !savedNationalCode) return setClientError('Please save your national code first.');
-    checkout.mutate({ plans, addons, discountCode });
+    if (quote.data?.referralError) return setClientError('Please correct or clear the referral code first.');
+    // A code typed but never applied still counts; the API rejects it if it is wrong.
+    checkout.mutate({ ...order, referralCode: acceptsReferral ? typedReferralCode : '' });
   };
 
   return (
@@ -250,6 +268,47 @@ export function RegisterForm({ modes, workshops, paidPlanIds, heldAddons, nation
           )}
         </form>
       </Panel>
+
+      {acceptsReferral && (
+        <Panel
+          id="referral"
+          title="Referral code"
+          description="Did a friend invite you? Enter their code. It does not change the price."
+        >
+          <form
+            className="flex flex-col gap-3 md:max-w-md"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setReferralCode(typedReferralCode);
+            }}
+          >
+            <Field label="Code" htmlFor="referralCode">
+              <div className="flex gap-2">
+                <input
+                  id="referralCode"
+                  name="referralCode"
+                  maxLength={20}
+                  aria-invalid={quote.data?.referralError ? true : undefined}
+                  aria-describedby={quote.data?.referralError ? 'referralCode-error' : undefined}
+                  value={referralInput}
+                  onChange={(event) => setReferralInput(event.target.value)}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  className={inputClasses}
+                />
+                <Button type="submit" variant={quote.data?.referralApplied ? 'soft' : 'primary'}>
+                  {quote.data?.referralApplied && referralCode === typedReferralCode ? 'Applied' : 'Apply'}
+                </Button>
+              </div>
+            </Field>
+            {quote.data?.referralError && (
+              <p id="referralCode-error" role="alert" className="text-sm font-medium text-danger">
+                {quote.data.referralError}
+              </p>
+            )}
+          </form>
+        </Panel>
+      )}
 
       {(clientError || checkout.error || quote.error) && (
         <Alert tone="error">{clientError || checkout.error?.message || quote.error?.message}</Alert>

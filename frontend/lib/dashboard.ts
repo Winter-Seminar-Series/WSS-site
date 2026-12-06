@@ -1,4 +1,14 @@
-import { Award, CirclePlay, FileImage, FileUser, KeyRound, PlaySquare, Ticket, UserRound } from 'lucide-react';
+import {
+  Award,
+  CirclePlay,
+  FileImage,
+  FileUser,
+  KeyRound,
+  PlaySquare,
+  Ticket,
+  UserPlus,
+  UserRound,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface DashboardTab {
@@ -35,6 +45,14 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     Icon: Ticket,
     visible: true,
     phone: 'bar',
+  },
+  {
+    href: '/dashboard/referral',
+    label: 'Referral',
+    description: 'Invite friends with your code and see how many registered with it.',
+    Icon: UserPlus,
+    visible: true,
+    phone: 'more',
   },
   {
     href: '/dashboard/cv',

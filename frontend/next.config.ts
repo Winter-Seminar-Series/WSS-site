@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
     return [
       { source: '/dashboard/posterSession', destination: '/dashboard/poster', permanent: true },
       { source: '/dashboard/poster-session', destination: '/dashboard/poster', permanent: true },
+      // A short address to share. Temporary, so it can point somewhere else later without browsers caching it.
+      { source: '/referral', destination: '/dashboard/referral', permanent: false },
       // The current edition has one URL: the unprefixed one. Temporary, because the prefixed URL becomes the
       // canonical one the day the next edition launches.
       { source: `/${CURRENT_EDITION.slug}/:path*`, destination: '/:path*', permanent: false },

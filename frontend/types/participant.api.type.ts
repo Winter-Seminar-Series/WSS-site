@@ -81,3 +81,9 @@ export interface CvResponse {
   uploaded_at: string;
   updated_at: string;
 }
+
+/** GET /referral/<event_id>/. Deliberately nothing about the people referred. */
+export interface ReferralResponse {
+  code: string;
+  referred_count: number;
+}

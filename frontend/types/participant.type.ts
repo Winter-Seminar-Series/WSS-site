@@ -67,3 +67,9 @@ export interface Cv {
 }
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
+
+export interface Referral {
+  code: string;
+  /** People who registered for the edition with this code. */
+  referredCount: number;
+}

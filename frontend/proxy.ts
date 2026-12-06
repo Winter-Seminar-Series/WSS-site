@@ -4,6 +4,12 @@ import type { NextRequest } from 'next/server';
 
 import { AUTH_HINT_COOKIE } from '@/lib/auth-hint';
 import { jwtExpiresAt } from '@/lib/jwt';
+import {
+  REFERRAL_COOKIE,
+  REFERRAL_COOKIE_MAX_AGE_SECONDS,
+  REFERRAL_PARAM,
+  normalizeReferralCode,
+} from '@/lib/referral';
 import { SITE_URL } from '@/lib/site';
 import { API_BASE_URL } from '@/services/http';
 import { SESSION_COOKIE, sessionPassword } from '@/services/session';
@@ -55,7 +61,26 @@ function signedOut(request: NextRequest): NextResponse {
   return response;
 }
 
+/** Remembers a referral link's code on whatever response this is, including the redirect to log in. */
+function rememberReferral(request: NextRequest, response: NextResponse): NextResponse {
+  const code = normalizeReferralCode(request.nextUrl.searchParams.get(REFERRAL_PARAM));
+  if (code) {
+    response.cookies.set(REFERRAL_COOKIE, code, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: REFERRAL_COOKIE_MAX_AGE_SECONDS,
+    });
+  }
+  return response;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  return rememberReferral(request, await refreshSession(request));
+}
+
+async function refreshSession(request: NextRequest): Promise<NextResponse> {
   const session = await readSession(request);
   const now = Date.now();
 
