@@ -209,3 +209,8 @@ class CVSerializer(serializers.ModelSerializer):
         if signature != b'%PDF-':
             raise serializers.ValidationError('Choose a valid PDF file.', code='invalid_pdf')
         return file
+
+
+class ReferralSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    referred_count = serializers.IntegerField()

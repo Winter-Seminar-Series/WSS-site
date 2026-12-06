@@ -127,10 +127,25 @@ class EventFilter(admin.SimpleListFilter):
         return queryset.filter(pk__in=in_event.values('pk'))
 
 
+class ReferredFilter(admin.SimpleListFilter):
+    title = 'referral'
+    parameter_name = 'referred'
+
+    def lookups(self, request, model_admin):
+        return (('yes', 'With a referral code'), ('no', 'Without'))
+
+    def queryset(self, request, queryset):
+        if self.value() == 'yes':
+            return queryset.filter(referrer__isnull=False)
+        if self.value() == 'no':
+            return queryset.filter(referrer__isnull=True)
+        return queryset
+
+
 class PaymentRequestAdmin(ExportCSVMixin, admin.ModelAdmin):
     list_display = ('participant', 'timestamp', 'status', 'discount_code', 'order_id', 'base_price', 'paid_price')
     list_select_related = ('participant__user', 'participant__info', 'discount')
-    list_filter = (EventFilter, 'status', 'discount__code')
+    list_filter = (EventFilter, 'status', 'discount__code', ReferredFilter)
     search_fields = (
         'participant__user__email',
         'participant__info__first_name',
@@ -138,9 +153,10 @@ class PaymentRequestAdmin(ExportCSVMixin, admin.ModelAdmin):
         'participant__info__phone_number',
         'order_id',
         'discount__code',
+        'referrer__referral_code',
     )
     # A <select> of every participant (each label reads its profile) cost ~6,400 queries per change page.
-    raw_id_fields = ('participant', 'discount')
+    raw_id_fields = ('participant', 'discount', 'referrer')
     inlines = (PaymentRequestAddonInline,)
 
     def get_queryset(self, request):

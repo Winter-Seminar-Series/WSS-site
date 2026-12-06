@@ -53,14 +53,18 @@ class AddonTest(APITest):
 class AddonPriceTests(AddonTest):
     def test_addons_are_priced_with_their_plan(self):
         response = self.price([self.in_person], [(self.lunch, 2)])
-        self.assertEqual(response.json(), {'total_price': 2_600_000, 'calculated_price': 2_600_000})
+        self.assertEqual(
+            response.json(), {'total_price': 2_600_000, 'calculated_price': 2_600_000, 'referral_applied': False}
+        )
 
     def test_discount_applies_only_to_discountable_addons(self):
         make_discount(self.event, percentage=50)
         coffee = make_addon(self.in_person, price=200_000, name='Coffee', discountable=True)
         response = self.price([self.in_person], [(self.lunch, 1), (coffee, 1)], 'SAVE20')
         # Plan and coffee are halved; lunch is paid in full.
-        self.assertEqual(response.json(), {'total_price': 2_500_000, 'calculated_price': 1_400_000})
+        self.assertEqual(
+            response.json(), {'total_price': 2_500_000, 'calculated_price': 1_400_000, 'referral_applied': False}
+        )
 
     def test_repeated_lines_are_added_up(self):
         response = self.price([self.in_person], [(self.lunch, 1), (self.lunch, 2)])
@@ -68,7 +72,9 @@ class AddonPriceTests(AddonTest):
 
     def test_old_clients_that_send_only_plans_still_work(self):
         response = self.client.post('/api/payment/price/', {'plans': [self.in_person.pk]}, format='json')
-        self.assertEqual(response.json(), {'total_price': 2_000_000, 'calculated_price': 2_000_000})
+        self.assertEqual(
+            response.json(), {'total_price': 2_000_000, 'calculated_price': 2_000_000, 'referral_applied': False}
+        )
 
     def test_an_empty_basket_is_refused(self):
         self.assertIn('no_plans', self.error_codes(self.price([], [])))

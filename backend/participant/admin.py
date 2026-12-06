@@ -45,7 +45,9 @@ class ParticipantAdmin(ExportCSVMixin, admin.ModelAdmin):
     list_display = ('info', 'user', 'get_national_code', 'date_joined')
     list_select_related = ('info', 'user')
     list_filter = (JoinedWithinFilter,)
-    search_fields = ('info__first_name', 'info__last_name', 'user__email', 'info__national_code',)
+    search_fields = ('info__first_name', 'info__last_name', 'user__email', 'info__national_code', 'referral_code')
+    # Codes are handed out by participant.services.get_or_create_referral_code and are never edited by hand.
+    readonly_fields = ('referral_code',)
     actions = ['export_as_csv', 'send_signup_reminders']
 
     @admin.display(description='Signed up', ordering='user__date_joined')

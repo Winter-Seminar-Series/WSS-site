@@ -5,6 +5,7 @@ from django.core.files.storage import default_storage
 from django.db.models import Count, Prefetch, QuerySet, Sum
 from django.db.models.functions import Coalesce
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework import generics, status
@@ -15,7 +16,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from common.throttling import EmailRateThrottle, ScopedRateThrottle
-from core.models import WorkshopSession
+from core.models import Event, WorkshopSession
 from core.serializers import career_prefetch
 from participant import services
 from participant.models import (
@@ -38,6 +39,7 @@ from participant.serializers import (
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     ProfileSerializer,
+    ReferralSerializer,
     SignUpSerializer,
 )
 
@@ -238,3 +240,24 @@ class CVView(APIView):
     def delete(self, request, event_id: int):
         services.delete_cv(request.user, services.cv_event(event_id))
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --- Referrals -----------------------------------------------------------------------------------------------------
+
+
+@method_decorator(never_cache, name='dispatch')
+class ReferralView(APIView):
+    """`{code, referred_count}`: the signed-in participant's referral code (created on the first call) and how many
+    people registered for this edition with it. Deliberately nothing about who they are."""
+
+    def get(self, request, event_id: int):
+        event = get_object_or_404(Event, pk=event_id)
+        participant = services.get_participant(request.user)
+        return Response(
+            ReferralSerializer(
+                {
+                    'code': services.get_or_create_referral_code(participant),
+                    'referred_count': services.referred_count(participant, event.pk),
+                }
+            ).data
+        )

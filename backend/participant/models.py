@@ -46,6 +46,9 @@ class ParticipantInfo(models.Model):
 class Participant(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     info = models.ForeignKey(ParticipantInfo, on_delete=models.SET_NULL, null=True, blank=True)
+    # Shared with friends, who enter it at checkout (PaymentRequest.referrer). Created the first time the participant
+    # opens their referral card (participant.services.get_or_create_referral_code), so older accounts have none.
+    referral_code = models.CharField(max_length=12, unique=True, null=True, blank=True)
 
     def __str__(self):
         if self.info:

@@ -43,6 +43,12 @@ Tehran (403 `cv_submission_closed`); withdrawing stays allowed. Files live under
 or deleting a CV, from the API, the admin or a deleted account, deletes the old file once the transaction commits
 (`participant/signals.py`). Because the table is new, re-run `monitoring/postgres/roles.sql` after migrating.
 
+Referrals: each participant has a `referral_code` (8 characters, created on the first `GET /api/referral/<event_id>/`,
+which returns only `{code, referred_count}`, never who was referred). Checkout takes an optional `referral_code` and
+stores the referrer on `PaymentRequest.referrer`; it never changes the price. It is ignored for add-on-only baskets and
+once the payer is registered in the edition (the first referrer keeps the credit). Unknown and own codes are a 400
+(`invalid_referral_code`, `self_referral`). The count is distinct payers of paid payments in the edition.
+
 ## Layout of an app
 
 ```

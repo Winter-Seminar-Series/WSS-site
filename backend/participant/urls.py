@@ -17,5 +17,6 @@ urlpatterns = [
     path('attachment/', views.AttachmentListView.as_view(), name='all-attachments'),
     path('attachment/<int:event_id>/', views.AttachmentListView.as_view(), name='attachments'),
     path('cv/<int:event_id>/', views.CVView.as_view(), name='cv'),
+    path('referral/<int:event_id>/', views.ReferralView.as_view(), name='referral'),
     path('file/<path:file_id>/', views.FileView.as_view(), name='file'),
 ]

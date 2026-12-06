@@ -1,4 +1,5 @@
 import logging
+import secrets
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -20,6 +21,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from core.models import Event
 from participant.models import CV, Participant, ParticipantInfo
 from participant.signals import delete_stored_file
+from payment.models import PaymentRequest, PaymentStatus
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -201,3 +203,47 @@ def save_cv(*, user, event: Event, file) -> tuple[CV, bool]:
 def delete_cv(user, event: Event) -> None:
     # The stored file goes with the row (participant.signals).
     get_cv(user, event).delete()
+
+
+# --- Referrals -----------------------------------------------------------------------------------------------------
+
+# No 0/O or 1/I, so a code read aloud or copied by hand still works. 32^8 codes: collisions are retried, not expected.
+REFERRAL_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+REFERRAL_CODE_LENGTH = 8
+_REFERRAL_CODE_ATTEMPTS = 5
+
+
+def normalize_referral_code(code: str) -> str:
+    return code.strip().upper()
+
+
+def get_or_create_referral_code(participant: Participant) -> str:
+    """The participant's referral code, created on first use and never changed after that.
+
+    Written with a conditional UPDATE, so two first requests at once cannot store two different codes: the loser
+    re-reads the winner's.
+    """
+    if participant.referral_code:
+        return participant.referral_code
+    for attempt in range(_REFERRAL_CODE_ATTEMPTS):
+        code = ''.join(secrets.choice(REFERRAL_CODE_ALPHABET) for _ in range(REFERRAL_CODE_LENGTH))
+        try:
+            with transaction.atomic():
+                Participant.objects.filter(pk=participant.pk, referral_code__isnull=True).update(referral_code=code)
+            break
+        except IntegrityError:  # Someone else already holds this code.
+            if attempt == _REFERRAL_CODE_ATTEMPTS - 1:
+                raise
+    participant.referral_code = Participant.objects.values_list('referral_code', flat=True).get(pk=participant.pk)
+    return participant.referral_code
+
+
+def referred_count(referrer: Participant, event_id: int) -> int:
+    """How many people registered for this edition with the referrer's code: distinct payers of paid payments, so a
+    person who later buys a workshop still counts once. Nothing about who they are leaves this function."""
+    return (
+        PaymentRequest.objects.filter(referrer=referrer, status=PaymentStatus.PAID, plans__event_id=event_id)
+        .values('participant_id')
+        .distinct()
+        .count()
+    )

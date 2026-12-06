@@ -27,6 +27,8 @@ class OrderSerializer(serializers.Serializer):
     plans = serializers.PrimaryKeyRelatedField(queryset=open_plans(), many=True, required=False, default=list)
     addons = AddonLineSerializer(many=True, required=False, default=list, max_length=50)
     discount_code = serializers.CharField(required=False, allow_blank=True, max_length=50)
+    # Optional, so older frontends keep working. Changes nothing about the price (payment.services.resolve_referrer).
+    referral_code = serializers.CharField(required=False, allow_blank=True, max_length=20)
 
     def validate_plans(self, plans):
         return list(dict.fromkeys(plans))
@@ -60,5 +62,5 @@ class GroupPaymentStatusSerializer(serializers.ModelSerializer):
         fields = ('id', 'order_id', 'paid')
 
 
-def price_response(quote) -> dict:
-    return {'total_price': quote.total, 'calculated_price': quote.payable}
+def price_response(quote, **extra) -> dict:
+    return {'total_price': quote.total, 'calculated_price': quote.payable, **extra}

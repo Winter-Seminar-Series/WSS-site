@@ -24,28 +24,37 @@ class CheckoutView(APIView):
 
 
 class PriceView(CheckoutView):
-    """`{plans?, addons?: [{addon, quantity}], discount_code?}` → `{total_price, calculated_price}` (Rial)."""
+    """`{plans?, addons?: [{addon, quantity}], discount_code?, referral_code?}` →
+    `{total_price, calculated_price, referral_applied}` (Rial)."""
 
     def post(self, request):
         order = OrderSerializer(data=request.data)
         order.is_valid(raise_exception=True)
         data = order.validated_data
-        quote = services.quote_order(
-            get_participant(request.user), data['plans'], data.get('discount_code'), data['addons']
+        quote, referral_applied = services.quote_order(
+            get_participant(request.user),
+            data['plans'],
+            data.get('discount_code'),
+            data['addons'],
+            data.get('referral_code'),
         )
-        return Response(price_response(quote))
+        return Response(price_response(quote, referral_applied=referral_applied))
 
 
 class CreatePaymentView(CheckoutView):
-    """`{plans?, addons?: [{addon, quantity}], discount_code?}` → `{redirect_url}`: the bank, or the dashboard when
-    nothing is due."""
+    """`{plans?, addons?: [{addon, quantity}], discount_code?, referral_code?}` → `{redirect_url}`: the bank, or the
+    dashboard when nothing is due."""
 
     def post(self, request):
         order = OrderSerializer(data=request.data)
         order.is_valid(raise_exception=True)
         data = order.validated_data
         redirect_url = services.create_payment(
-            get_participant(request.user), data['plans'], data.get('discount_code'), data['addons']
+            get_participant(request.user),
+            data['plans'],
+            data.get('discount_code'),
+            data['addons'],
+            data.get('referral_code'),
         )
         return Response({'redirect_url': redirect_url}, status=201)
 

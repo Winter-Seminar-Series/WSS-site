@@ -21,6 +21,7 @@ from rest_framework import serializers, status
 from rest_framework.exceptions import APIException, NotFound
 
 from participant.models import AddonPurchase, Participant, ParticipantInfo, Participation, ParticipationPlan
+from participant.services import normalize_referral_code
 from payment import pricing
 from payment.gateway import PaymentGateway, TransactionStatus
 from payment.models import GroupPaymentRequest, PaymentDiscount, PaymentRequest, PaymentRequestAddon, PaymentStatus
@@ -185,6 +186,35 @@ def release_discount(discount: PaymentDiscount | None) -> None:
         PaymentDiscount.objects.filter(pk=discount.pk).update(count=F('count') + 1)
 
 
+# --- Referrals -----------------------------------------------------------------------------------------------------
+
+
+def _referral_error(message: str, code: str) -> serializers.ValidationError:
+    return serializers.ValidationError({'referral_code': message}, code=code)
+
+
+def resolve_referrer(
+    code: str | None, payer: Participant, plans: list[ParticipationPlan], event_id: int
+) -> Participant | None:
+    """Whose referral code the payer entered, or None when it does not apply. It never changes the price.
+
+    A referral credits the payer's first registration in an edition, so it is ignored (not an error) on an add-ons-only
+    basket and once the payer is registered for the edition: later purchases cannot move them to another referrer.
+    An unknown code or the payer's own is a 400, so they can fix it before paying.
+    """
+    code = normalize_referral_code(code or '')
+    if not code or not plans:
+        return None
+    if Participation.objects.filter(participant=payer, plan__event_id=event_id).exists():
+        return None
+    referrer = Participant.objects.filter(referral_code=code).first()
+    if referrer is None:
+        raise _referral_error('Invalid referral code.', 'invalid_referral_code')
+    if referrer.pk == payer.pk:
+        raise _referral_error('You cannot use your own referral code.', 'self_referral')
+    return referrer
+
+
 # --- Single checkout -----------------------------------------------------------------------------------------------
 
 
@@ -201,11 +231,14 @@ def quote_order(
     plans: list[ParticipationPlan],
     discount_code: str | None,
     addons: Sequence[pricing.AddonLine] = (),
-) -> pricing.Quote:
+    referral_code: str | None = None,
+) -> tuple[pricing.Quote, bool]:
+    """The price, and whether the referral code would be recorded at checkout."""
     event_id = validate_plans(plans, addons)
     validate_addons_for_participant(participant, plans, addons)
     discount = find_discount(discount_code, event_id) if _discountable(plans, addons) else None
-    return pricing.quote(plans, discount, addons)
+    referrer = resolve_referrer(referral_code, participant, plans, event_id)
+    return pricing.quote(plans, discount, addons), referrer is not None
 
 
 @transaction.atomic
@@ -214,6 +247,7 @@ def create_payment(
     plans: list[ParticipationPlan],
     discount_code: str | None,
     addons: Sequence[pricing.AddonLine] = (),
+    referral_code: str | None = None,
 ) -> str:
     """Records the order and returns where to send the payer: the bank, or the dashboard when nothing is due.
 
@@ -223,9 +257,10 @@ def create_payment(
     validate_profile(participant)
     validate_for_participant(participant, plans, event_id)
     validate_addons_for_participant(participant, plans, addons)
+    referrer = resolve_referrer(referral_code, participant, plans, event_id)
     discount = claim_discount(discount_code, event_id) if _discountable(plans, addons) else None
 
-    payment = PaymentRequest.objects.create(participant=participant, discount=discount)
+    payment = PaymentRequest.objects.create(participant=participant, discount=discount, referrer=referrer)
     payment.plans.set(plans)
     PaymentRequestAddon.objects.bulk_create(
         PaymentRequestAddon(payment=payment, addon=line.addon, quantity=line.quantity) for line in addons

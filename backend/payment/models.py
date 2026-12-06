@@ -56,6 +56,11 @@ class PaymentRequest(PaymentRecord):
     plans = models.ManyToManyField(ParticipationPlan)
     participant = models.ForeignKey(Participant, on_delete=models.CASCADE)
     discount = models.ForeignKey(PaymentDiscount, on_delete=models.CASCADE, null=True, blank=True)
+    # Whose referral code the payer entered. Only set on the payer's first registration in an edition; it changes
+    # nothing about the price. SET_NULL: deleting the referrer's account must not delete someone else's payment.
+    referrer = models.ForeignKey(
+        Participant, on_delete=models.SET_NULL, null=True, blank=True, related_name='referred_payments'
+    )
 
     def __str__(self) -> str:
         return f'{self.participant} - {self.timestamp}'

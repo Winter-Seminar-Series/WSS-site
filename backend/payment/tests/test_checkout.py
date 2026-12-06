@@ -43,7 +43,9 @@ class CheckoutTest(APITest):
 class PriceTests(CheckoutTest):
     def test_prices_the_basket_in_rial(self):
         response = self.price([self.online, self.workshop])
-        self.assertEqual(response.json(), {'total_price': 2_500_000, 'calculated_price': 2_500_000})
+        self.assertEqual(
+            response.json(), {'total_price': 2_500_000, 'calculated_price': 2_500_000, 'referral_applied': False}
+        )
 
     def test_unknown_discount_codes_are_reported_as_invalid(self):
         # The frontend re-prices without the code when it sees this exact code.
