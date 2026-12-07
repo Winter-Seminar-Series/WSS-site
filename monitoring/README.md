@@ -50,6 +50,14 @@ order's plans. Run it after `roles.sql`, and re-run it if the reader password ro
 stores a copy). Editions before the current payment gateway (roughly 1–9) have no rows in `payments` and correctly
 show zero income.
 
+**Referrals** shows the name, code, and distinct paid referrals for each credited referrer in the selected
+edition. Apply `postgres/referrals.sql` once the referral migrations and Grafana role are in place.
+It grants access to the referral report view. Profile name columns stay restricted.
+
+```sh
+docker exec -i wss-postgres psql -U postgres -d backend -v ON_ERROR_STOP=1 < monitoring/postgres/referrals.sql
+```
+
 The grants cover the tables that exist when the script runs. **Re-run it after a migration adds a table.** Grafana
 can't read the new table until you do, and the script grants a new table in full, so first check whether it holds
 anything sensitive and add a column-level grant if it does.

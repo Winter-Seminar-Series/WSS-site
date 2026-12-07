@@ -1924,6 +1924,60 @@
         "textMode": "value",
         "justifyMode": "center"
       }
+    },
+    {
+      "id": 41,
+      "type": "row",
+      "title": "Referrals (whole edition)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 42,
+      "type": "table",
+      "title": "Paid referrals",
+      "description": "Distinct participants who paid for the selected edition using each referral code.",
+      "gridPos": {
+        "x": 0,
+        "y": 87,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "wss-backend-db"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "wss-backend-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT name, referral_code, count\nFROM public.grafana_referral_counts\nWHERE event_id = ${event}\nORDER BY count DESC, name, referral_code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
     }
   ]
 }
