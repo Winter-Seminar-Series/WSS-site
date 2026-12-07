@@ -147,6 +147,7 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
       { name: 'Jabama', href: 'https://www.jabama.com/', src: '/images/partners/jabama.svg', width: 190, height: 50 },
       { name: 'APK Group', href: 'https://apk-group.net/', src: '/images/partners/apk.svg', width: 141, height: 45 },
       { name: 'Tapsi', href: 'https://tapsi.ir/', src: '/images/partners/tapsi-fa.svg', width: 475, height: 115 },
+      SPONSORS.quera,
     ],
     theme: {
       brand: '#a2614a',
