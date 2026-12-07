@@ -11,8 +11,6 @@ const REFERRAL_TAB_HREF = '/dashboard/referral';
 const SIGNUP_HREF = '/signup';
 
 const MAX_RATE = AMBASSADOR_RATES[AMBASSADOR_RATES.length - 1];
-/** An illustrative discount for the fee comparison; any discount gives the same reward. */
-const EXAMPLE_DISCOUNT = 40;
 
 const STEPS = [
   {
@@ -33,36 +31,6 @@ const STEPS = [
   },
   { title: 'Get rewarded', text: 'Receive your reward based on your total successful referrals.', Icon: Wallet },
 ];
-
-function FeeComparison() {
-  return (
-    <figure aria-label="How the reward base compares with the discounted price" className="space-y-5">
-      <div>
-        <p className="flex items-center justify-between gap-3 text-sm font-bold">
-          <span className="text-ink">Full registration fee</span>
-          <span className="shrink-0 rounded-full bg-brand-strong px-3 py-1 text-xs whitespace-nowrap text-white">
-            Your reward base
-          </span>
-        </p>
-        <div className="mt-2 h-12 rounded-xl bg-brand-strong" />
-      </div>
-      <div>
-        <p className="flex items-center justify-between gap-3 text-sm font-bold">
-          <span className="text-muted">What your friend pays after a discount</span>
-          <span className="shrink-0 rounded-full border border-line px-3 py-1 text-xs whitespace-nowrap text-muted line-through">
-            Not this
-          </span>
-        </p>
-        <div className="mt-2 flex h-12 overflow-hidden rounded-xl border border-dashed border-line">
-          <div className="bg-line" style={{ width: `${100 - EXAMPLE_DISCOUNT}%` }} />
-          <div className="flex flex-1 items-center justify-center text-xs font-semibold text-muted">
-            −{EXAMPLE_DISCOUNT}% discount
-          </div>
-        </div>
-      </div>
-    </figure>
-  );
-}
 
 export function AmbassadorsDetails() {
   return (
@@ -96,19 +64,6 @@ export function AmbassadorsDetails() {
       </header>
 
       <div className="mx-auto max-w-300 px-4 md:px-6">
-        <section
-          aria-labelledby="ambassadors-fee"
-          className="mt-12 grid items-center gap-8 rounded-3xl border-2 border-brand bg-brand-soft p-6 sm:p-10 md:mt-20 md:grid-cols-2 md:gap-12"
-        >
-          <div>
-            <p className="text-sm font-bold tracking-[0.16em] text-brand-strong uppercase">Good to know</p>
-            <h2 id="ambassadors-fee" className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-              On the full fee, not the discounted price
-            </h2>
-          </div>
-          <FeeComparison />
-        </section>
-
         <section aria-labelledby="ambassadors-steps" className="py-12 md:py-20">
           <SectionHeading
             id="ambassadors-steps"
