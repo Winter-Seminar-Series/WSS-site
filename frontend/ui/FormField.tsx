@@ -160,7 +160,19 @@ export function SelectField({
 
   return (
     <Field label={label} htmlFor={name} required={required} error={error}>
-      <div className="relative">
+      <div
+        className="relative"
+        onBlur={(event) => {
+          // iOS Safari blurs the input on tap despite the pointerdown preventDefault; focus landing in the list is not leaving.
+          if (event.currentTarget.contains(event.relatedTarget)) return;
+          if (allowCustom && query !== null) choose(query.trim());
+          else {
+            setQuery(null);
+            setOpen(false);
+            setActive(-1);
+          }
+        }}
+      >
         <input
           id={name}
           role="combobox"
@@ -185,14 +197,6 @@ export function SelectField({
             setQuery(event.target.value);
             setOpen(true);
             setActive(-1);
-          }}
-          onBlur={() => {
-            if (allowCustom && query !== null) choose(query.trim());
-            else {
-              setQuery(null);
-              setOpen(false);
-              setActive(-1);
-            }
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
@@ -243,7 +247,8 @@ export function SelectField({
             id={`${name}-options`}
             role="listbox"
             aria-label={label}
-            className="absolute z-35 mt-2 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg"
+            tabIndex={-1}
+            className="absolute z-35 mt-2 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg outline-none"
           >
             {visible.map((option, index) => (
               <li
