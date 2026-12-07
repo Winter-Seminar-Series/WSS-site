@@ -19,7 +19,7 @@ const PAGE_PRIORITY: Record<EditionPage, number> = {
   'lab-lounge': 0.7,
   about: 0.9,
   advisors: 0.85,
-  ambassadors: 0.7,
+  referral: 0.7,
 };
 
 type ChangeFrequency = MetadataRoute.Sitemap[number]['changeFrequency'];

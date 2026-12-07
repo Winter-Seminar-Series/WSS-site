@@ -45,7 +45,7 @@ export function ReferralPanel({ referral, editionLabel }: Props) {
         description={countLabel(count, editionLabel)}
         action={
           <Link
-            href="/ambassadors"
+            href="/referral"
             className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand-strong underline underline-offset-4"
           >
             How rewards work
