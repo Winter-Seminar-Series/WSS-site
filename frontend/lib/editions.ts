@@ -20,7 +20,8 @@ export type EditionPage =
   | 'poster-session'
   | 'timeline'
   | 'about'
-  | 'advisors';
+  | 'advisors'
+  | 'ambassadors';
 
 /**
  * Colours that differ per edition. The rest of the brand scale (strong, soft, muted, accent) is derived from
@@ -131,7 +132,7 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
     endDate: '2026-12-18',
     startsAt: '2026-12-17T09:00:00+03:30',
     nav: ['seminars', 'round-tables', 'poster-session', 'lab-lounge', 'timeline', 'about'],
-    hiddenPages: ['lab-talks', 'workshops', 'advisors'],
+    hiddenPages: ['lab-talks', 'workshops', 'advisors', 'ambassadors'],
     stats: [
       { value: '46+', label: 'Workshops in all series' },
       { value: '5700+', label: 'Participants in all series' },
@@ -477,4 +478,5 @@ export const PAGE_LABELS: Record<EditionPage, string> = {
   timeline: 'Timeline',
   about: 'About Us',
   advisors: 'Advisors',
+  ambassadors: 'Ambassadors',
 };
