@@ -129,8 +129,8 @@ export function ReferralSkeleton() {
       </div>
       <div aria-hidden className={CARD}>
         <CardHeading />
-        <div className="grid gap-3 sm:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 2 }, (_, index) => (
             <Skeleton key={index} className="h-24 rounded-2xl" />
           ))}
         </div>

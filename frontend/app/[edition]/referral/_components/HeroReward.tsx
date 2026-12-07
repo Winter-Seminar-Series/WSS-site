@@ -3,13 +3,12 @@
 import { useState } from 'react';
 
 import { RewardCurve } from '@/components/referral/RewardCurve';
-import { ambassadorRate, ambassadorRewardMultiple, nextAmbassadorRate, referralCountLabel } from '@/lib/referral';
+import { ambassadorRate, referralCountLabel } from '@/lib/referral';
 
-/** The reward curve as a calculator: tapping a bar shows the rate and total reward for that many referrals. */
+/** The reward curve as a calculator: tapping a bar shows the rate for that many referrals. */
 export function HeroReward() {
   const [count, setCount] = useState(5);
   const rate = ambassadorRate(count);
-  const next = nextAmbassadorRate(count);
   const countLabel = referralCountLabel(count);
 
   return (
@@ -26,11 +25,6 @@ export function HeroReward() {
             <br />
             your {countLabel} {count === 1 ? 'referral' : 'referrals'}
           </span>
-        </span>
-        <span className="mt-3 block rounded-xl bg-brand-soft px-3 py-2 text-sm text-ink">
-          Total: <strong>{ambassadorRewardMultiple(count)}× the full fee</strong>
-          {next === undefined && ' or more'}
-          {next !== undefined && <span className="text-muted"> · one more friend lifts you to {next}%</span>}
         </span>
       </output>
       <div className="mt-2">

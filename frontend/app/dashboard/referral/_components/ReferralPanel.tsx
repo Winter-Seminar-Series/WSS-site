@@ -1,6 +1,6 @@
 import { CopyButton } from '@/components/dashboard/CopyButton';
 import { RewardCurve } from '@/components/referral/RewardCurve';
-import { ambassadorRate, ambassadorRewardMultiple, nextAmbassadorRate, referralLink } from '@/lib/referral';
+import { ambassadorRate, nextAmbassadorRate, referralLink } from '@/lib/referral';
 import type { Referral } from '@/types/participant.type';
 import { LinkButton } from '@/ui/Button';
 import { Panel } from '@/ui/Panel';
@@ -20,7 +20,6 @@ export function ReferralPanel({ referral, editionLabel }: Props) {
   const count = referral.referredCount;
   const rate = ambassadorRate(count);
   const next = nextAmbassadorRate(count);
-  const multiple = ambassadorRewardMultiple(count);
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
@@ -48,7 +47,7 @@ export function ReferralPanel({ referral, editionLabel }: Props) {
           </LinkButton>
         }
       >
-        <dl className="grid gap-px overflow-hidden rounded-2xl bg-line-soft ring-1 ring-line-soft sm:grid-cols-3">
+        <dl className="grid gap-px overflow-hidden rounded-2xl bg-line-soft ring-1 ring-line-soft sm:grid-cols-2">
           <div className="flex flex-col-reverse justify-end gap-1 bg-surface p-4 md:p-5">
             <dt className="text-sm font-medium text-muted">Successful referrals</dt>
             <dd className="text-3xl font-extrabold tracking-[-0.04em] text-ink md:text-4xl">{count}</dd>
@@ -56,12 +55,6 @@ export function ReferralPanel({ referral, editionLabel }: Props) {
           <div className="flex flex-col-reverse justify-end gap-1 bg-surface p-4 md:p-5">
             <dt className="text-sm font-medium text-muted">Your reward rate</dt>
             <dd className="text-3xl font-extrabold tracking-[-0.04em] text-brand-strong md:text-4xl">{rate}%</dd>
-          </div>
-          <div className="flex flex-col-reverse justify-end gap-1 bg-surface p-4 md:p-5">
-            <dt className="text-sm font-medium text-muted">Your reward so far</dt>
-            <dd className="text-3xl font-extrabold tracking-[-0.04em] text-ink md:text-4xl">
-              {multiple}×<span className="ms-1.5 text-base font-semibold tracking-normal text-muted">the full fee</span>
-            </dd>
           </div>
         </dl>
 

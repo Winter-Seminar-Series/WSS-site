@@ -35,11 +35,6 @@ export function nextAmbassadorRate(referrals: number): number | undefined {
   return referrals < AMBASSADOR_RATES.length ? AMBASSADOR_RATES[Math.max(referrals, 0)] : undefined;
 }
 
-/** The total reward as a multiple of the full registration fee, e.g. 1.8 for five referrals at 36%. */
-export function ambassadorRewardMultiple(referrals: number): number {
-  return (referrals * ambassadorRate(referrals)) / 100;
-}
-
 /** "10+" for the last bar of the rate curve, which stands for ten or more referrals. */
 export function referralCountLabel(referrals: number): string {
   return referrals >= AMBASSADOR_RATES.length ? `${AMBASSADOR_RATES.length}+` : String(referrals);
