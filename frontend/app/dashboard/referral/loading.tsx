@@ -1,5 +1,5 @@
-import { RowListSkeleton } from '@/components/skeletons/DashboardSkeletons';
+import { ReferralSkeleton } from '@/components/skeletons/DashboardSkeletons';
 
 export default function Loading() {
-  return <RowListSkeleton label="Loading your referral code" rows={2} />;
+  return <ReferralSkeleton />;
 }

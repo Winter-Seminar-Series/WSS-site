@@ -114,3 +114,29 @@ export function RegistrationBadgeSkeleton() {
     </LoadingRegion>
   );
 }
+
+/** The referral code card, then the ambassador status card with its stats and rate curve. */
+export function ReferralSkeleton() {
+  return (
+    <LoadingRegion label="Loading your referral code" className="flex flex-col gap-5 md:gap-6">
+      <div aria-hidden className={CARD}>
+        <CardHeading />
+        <div className="flex flex-wrap gap-3">
+          <Skeleton className="h-12 w-44 rounded-xl" />
+          <Skeleton className="h-11 w-32 rounded-full" />
+          <Skeleton className="h-11 w-32 rounded-full" />
+        </div>
+      </div>
+      <div aria-hidden className={CARD}>
+        <CardHeading />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-24 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="mt-4 h-12 rounded-2xl" />
+        <Skeleton className="mt-4 h-96 rounded-2xl" />
+      </div>
+    </LoadingRegion>
+  );
+}
