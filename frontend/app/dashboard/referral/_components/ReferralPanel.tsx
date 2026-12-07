@@ -1,9 +1,8 @@
-import Link from 'next/link';
-
 import { CopyButton } from '@/components/dashboard/CopyButton';
 import { RewardCurve } from '@/components/referral/RewardCurve';
 import { ambassadorRate, ambassadorRewardMultiple, nextAmbassadorRate, referralLink } from '@/lib/referral';
 import type { Referral } from '@/types/participant.type';
+import { LinkButton } from '@/ui/Button';
 import { Panel } from '@/ui/Panel';
 
 interface Props {
@@ -44,12 +43,9 @@ export function ReferralPanel({ referral, editionLabel }: Props) {
         title="Your ambassador status"
         description={countLabel(count, editionLabel)}
         action={
-          <Link
-            href="/referral"
-            className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand-strong underline underline-offset-4"
-          >
+          <LinkButton href="/referral" variant="outline" size="sm" className="shrink-0">
             How rewards work
-          </Link>
+          </LinkButton>
         }
       >
         <dl className="grid gap-px overflow-hidden rounded-2xl bg-line-soft ring-1 ring-line-soft sm:grid-cols-3">
