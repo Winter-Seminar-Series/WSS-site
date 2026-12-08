@@ -1,73 +1,86 @@
-from datetime import datetime, timedelta
-from itertools import chain
+import datetime
 
+from django import forms
 from django.contrib import admin
-from django.db.models import Max
+from django.db.models import Q
+from django.utils import timezone
 
-from core.models import Event, RoundTable, Seminar
-from participant.models import ParticipationPlan
-from skyroom.models import SkyroomEvent, SkyroomRoom
+from skyroom.models import EVENT_TIMEZONE, SkyroomEvent, SkyroomRoom
 
 admin.site.register(SkyroomRoom)
 
 
-class SkyroomEventAdmin(admin.ModelAdmin):
-    list_display = ('title', 'room', 'starting_time', 'duration', 'tolerance')
-    actions = ['create_events']
+class SkyroomEventForm(forms.ModelForm):
+    class Meta:
+        model = SkyroomEvent
+        fields = ('sub_event', 'workshop_session', 'room', 'plans', 'start_tolerance', 'end_tolerance')
 
-    @admin.action(description='Create a stream for every seminar and round table of the latest edition')
-    def create_events(self, request, queryset):
-        rooms = list(SkyroomRoom.objects.all())
-        latest_order = Event.objects.aggregate(Max('order'))['order__max']
+    def clean(self):
+        cleaned = super().clean()
+        sub_event = cleaned.get('sub_event')
+        workshop_session = cleaned.get('workshop_session')
+        if bool(sub_event) == bool(workshop_session):
+            raise forms.ValidationError('Choose either a sub-event or a workshop session to stream, not both.')
 
-        plans = ParticipationPlan.objects.filter(
-            event__order=latest_order
-        ).order_by('-id')[:3]
+        stream = SkyroomEvent(
+            pk=self.instance.pk,
+            sub_event=sub_event,
+            workshop_session=workshop_session,
+            room=cleaned.get('room'),
+        )
+        self._check_plans(stream, cleaned.get('plans'))
+        if stream.room is not None:
+            self._check_room_is_free(stream)
+        return cleaned
 
-        if not rooms:
-            self.message_user(request, "No Skyroom rooms found", level='ERROR')
-            return
-
+    def _check_plans(self, stream, plans):
         if not plans:
-            self.message_user(request, "No participation plans found", level='ERROR')
             return
+        if stream.sub_event is not None:
+            wrong = [plan for plan in plans if plan.event_id != stream.sub_event.event_id]
+            if wrong:
+                self.add_error('plans', f'These plans belong to another edition: {", ".join(map(str, wrong))}.')
+        else:
+            wrong = [plan for plan in plans if plan.workshop_id != stream.workshop_session.workshop_id]
+            if wrong:
+                self.add_error('plans', f'These plans are not for this workshop: {", ".join(map(str, wrong))}.')
 
-        event_seminars = Seminar.objects.filter(
-            sub_event__event__order=latest_order
-        ).order_by('sub_event__date', 'sub_event__starting_time')
-
-        event_roundTables = RoundTable.objects.filter(
-            sub_event__event__order=latest_order
-        ).order_by('sub_event', 'sub_event__starting_time')
-
-        room_count = len(rooms)
-
-        combined_events = list(chain(event_seminars, event_roundTables))
-        combined_events.sort(key=lambda e: (e.sub_event.date, e.sub_event.starting_time))
-
-        for index, event in enumerate(combined_events):
-            seminar_datetime = datetime.combine(event.sub_event.date, event.sub_event.starting_time)
-            ending_datetime = datetime.combine(event.sub_event.date, event.sub_event.ending_time)
-            seminar_duration = ending_datetime - seminar_datetime
-
-            room = rooms[index % room_count]
-
-            if hasattr(event, 'speaker') and event.speaker:
-                title = f"{event.speaker.name} | {event.sub_event.name}"
-            else:
-                title = f"RoundTable | {event.sub_event.name}"
-
-            skyroom_event = SkyroomEvent.objects.create(
-                title=title,
-                description=event.sub_event.description,
-                room=room,
-                starting_time=seminar_datetime,
-                duration=seminar_duration + timedelta(minutes=30),
-                tolerance=timedelta(days=7),
-            )
-
-            for plan in plans:
-                skyroom_event.plans.add(plan)
+    def _check_room_is_free(self, stream):
+        """Two sessions that overlap in time cannot share a room."""
+        day = stream.session.date
+        nearby_days = [day - datetime.timedelta(days=1), day, day + datetime.timedelta(days=1)]
+        others = (
+            SkyroomEvent.objects.with_sessions()
+            .filter(room=stream.room)
+            .filter(Q(sub_event__date__in=nearby_days) | Q(workshop_session__date__in=nearby_days))
+            .exclude(pk=stream.pk)
+        )
+        for other in others:
+            if other.starts_at < stream.ends_at and stream.starts_at < other.ends_at:
+                start = timezone.localtime(other.starts_at, EVENT_TIMEZONE)
+                self.add_error(
+                    'room',
+                    f'{stream.room} is already used by “{other.title}” at {start:%Y-%m-%d %H:%M} (Tehran).',
+                )
+                return
 
 
-admin.site.register(SkyroomEvent, SkyroomEventAdmin)
+@admin.register(SkyroomEvent)
+class SkyroomEventAdmin(admin.ModelAdmin):
+    form = SkyroomEventForm
+    list_display = ('title', 'kind', 'room', 'starts', 'ends', 'start_tolerance', 'end_tolerance')
+    list_filter = ('plans__event', 'room')
+    search_fields = ('sub_event__name', 'workshop_session__name', 'workshop_session__workshop__name')
+    autocomplete_fields = ('sub_event',)
+    filter_horizontal = ('plans',)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).with_sessions().distinct()
+
+    @admin.display(description='Starts (Tehran)')
+    def starts(self, obj):
+        return f'{timezone.localtime(obj.starts_at, EVENT_TIMEZONE):%Y-%m-%d %H:%M}'
+
+    @admin.display(description='Ends (Tehran)')
+    def ends(self, obj):
+        return f'{timezone.localtime(obj.ends_at, EVENT_TIMEZONE):%Y-%m-%d %H:%M}'
