@@ -76,6 +76,15 @@ class StreamModelTests(StreamTestCase):
         self.assertEqual(stream.opens_at, datetime.datetime(2026, 12, 17, 6, 35, tzinfo=datetime.timezone.utc))
         self.assertEqual(stream.closes_at, datetime.datetime(2026, 12, 17, 7, 55, tzinfo=datetime.timezone.utc))
 
+    def test_a_seminar_without_a_speaker_has_no_speakers(self):
+        seminar = make_seminar(self.event)
+        seminar.speaker = None
+        seminar.save()
+
+        stream = SkyroomEvent.objects.with_sessions().get(pk=self.stream(seminar.sub_event).pk)
+
+        self.assertEqual(stream.speakers, [])
+
     def test_follows_later_edits_of_the_sub_event(self):
         seminar = make_seminar(self.event, name='Old name')
         stream = self.stream(seminar.sub_event)

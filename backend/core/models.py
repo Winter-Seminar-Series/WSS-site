@@ -137,7 +137,13 @@ class CareerStep(models.Model):
 
 class Seminar(models.Model):
     sub_event = models.OneToOneField(SubEvent, on_delete=models.CASCADE)
-    speaker = models.ForeignKey(Speaker, on_delete=models.RESTRICT)
+    speaker = models.ForeignKey(
+        Speaker,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        help_text='Empty for a seminar announced before its speaker is known; the site then shows no speaker.',
+    )
 
     def __str__(self) -> str:
         return f'{self.sub_event}'

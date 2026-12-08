@@ -9,7 +9,17 @@ from django.core.management import CommandError, call_command
 from django.test import override_settings
 
 from common.testing import APITest, make_event, make_participant, make_seminar, make_speaker
-from core.models import CareerStep, LabLoungeBrochure, LabTalk, Organization, PosterSession, PosterSessionImage, RoundTable, SubEvent
+from core.models import (
+    CareerStep,
+    LabLoungeBrochure,
+    LabTalk,
+    Organization,
+    PosterSession,
+    PosterSessionImage,
+    RoundTable,
+    Seminar,
+    SubEvent,
+)
 
 IN_MEMORY_STORAGE = {
     'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
@@ -52,6 +62,15 @@ class SessionListTests(APITest):
         body = response.json()
         self.assertEqual([item['sub_event']['id'] for item in body], [early.sub_event_id, late.sub_event_id])
         self.assertEqual(body[0]['speaker']['name'], early.speaker.name)
+
+    def test_a_seminar_can_be_listed_before_its_speaker_is_known(self):
+        seminar = make_seminar(self.event)
+        Seminar.objects.filter(pk=seminar.pk).update(speaker=None)
+
+        body = self.client.get(f'/api/seminar/{self.event.pk}/').json()
+
+        self.assertEqual(body[0]['sub_event']['name'], seminar.sub_event.name)
+        self.assertIsNone(body[0]['speaker'])
 
     def test_sessions_expose_their_link(self):
         linked = make_seminar(self.event, link='https://www.skyroom.online/ch/wss/seminar', starting_time=datetime.time(9))

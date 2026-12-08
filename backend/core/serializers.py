@@ -65,10 +65,11 @@ class SubEventSerializer(serializers.ModelSerializer):
 
 
 class SingleSpeakerSessionSerializer(serializers.Serializer):
-    """A seminar, lab talk or poster session: the shared sub-event plus its one speaker."""
+    """A seminar, lab talk or poster session: the shared sub-event plus its one speaker (`null` for a seminar whose
+    speaker is not known yet)."""
 
     sub_event = SubEventSerializer()
-    speaker = SpeakerSerializer()
+    speaker = SpeakerSerializer(allow_null=True)
 
 
 class RoundTableSerializer(serializers.ModelSerializer):

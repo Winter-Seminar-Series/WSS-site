@@ -142,7 +142,7 @@ class SkyroomEvent(models.Model):
         for relation in ('seminar', 'labtalk', 'postersession'):
             talk = getattr(sub_event, relation, None)
             if talk is not None:
-                return [talk.speaker]
+                return [talk.speaker] if talk.speaker is not None else []
         round_table = getattr(sub_event, 'roundtable', None)
         return list(round_table.speakers.all()) if round_table is not None else []
 
