@@ -141,7 +141,7 @@ proxy.ts                 # Next 16 proxy (formerly middleware): refreshes the ac
 - **One file per domain.** Each function annotates its return type and maps the snake_case wire type to the
   app type in `types/*.type.ts`.
 - **Normalise data here, not in components:** prices are converted from Rial to Toman, markdown becomes
-  `bioHtml`, the stream page gets `loadedAt` so its client clock starts from the server's time, and speaker fetches are deduplicated.
+  `bioHtml`, each stream's `phase` is computed for the stream page, and speaker fetches are deduplicated.
 
 ### `actions/`: Server Actions
 

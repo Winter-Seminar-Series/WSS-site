@@ -1,4 +1,3 @@
-import type { CareerStep } from '@/types/event.type';
 import type { Gender, Grade } from '@/types/participant.api.type';
 
 export interface Profile {
@@ -41,35 +40,19 @@ export type StreamKind = 'seminar' | 'workshop' | 'round_table' | 'lab_talk' | '
 /** Where a stream is in its window: `open` is joinable before the start, `live` from the start until it closes. */
 export type StreamPhase = 'upcoming' | 'open' | 'live' | 'ended';
 
-/** Who presents a stream. Without a profile from the API (older backends) only the name is known. */
-export interface StreamSpeaker {
-  /** The speaker id, or the name when there is no profile. */
-  key: string;
-  name: string;
-  role: string;
-  organization: string | null;
-  image: string | null;
-  imageBlur: string;
-  currentOrganization: CareerStep | null;
-}
-
 export interface Stream {
   id: number;
   title: string;
   descriptionHtml: string;
   kind: StreamKind;
-  speakers: StreamSpeaker[];
+  speakers: string[];
   /** ISO timestamps. The room can be joined from `opensAt` until `closesAt`. */
   startsAt: string;
   endsAt: string;
   opensAt: string;
   closesAt: string;
-}
-
-export interface StreamSchedule {
-  streams: Stream[];
-  /** Epoch ms when the list was loaded: the clock the first render uses, so server and client HTML match. */
-  loadedAt: number;
+  /** As of when the list was loaded; the page keeps it current. */
+  phase: StreamPhase;
 }
 
 export interface VideoLicense {
