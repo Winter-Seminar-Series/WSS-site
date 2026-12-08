@@ -32,6 +32,17 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
   timeZone: TEHRAN_TZ,
 });
+const clockFormatter = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: TEHRAN_TZ,
+});
+const tehranDayFormatter = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: TEHRAN_TZ,
+});
 const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'short',
@@ -92,6 +103,19 @@ export function formatClock(time: string): string {
 /** An ISO timestamp, shown in Tehran time. */
 export function formatDateTime(iso: string): string {
   return dateTimeFormatter.format(new Date(iso));
+}
+
+/** An ISO timestamp's time of day in Tehran: `2026-12-17T06:45:00Z` → `10:15 AM` */
+export function formatTimeOfDay(iso: string): string {
+  return clockFormatter.format(new Date(iso));
+}
+
+/** An ISO timestamp's calendar date in Tehran: `2026-12-17T21:00:00Z` → `2026-12-18` */
+export function tehranDate(iso: string): string {
+  const parts = Object.fromEntries(
+    tehranDayFormatter.formatToParts(new Date(iso)).map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 export function durationInMinutes(startTime: string, endTime: string): number {

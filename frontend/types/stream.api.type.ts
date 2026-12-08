@@ -1,11 +1,15 @@
-export interface StreamEventResponse {
+import type { StreamKind } from '@/types/participant.type';
+
+export interface StreamResponse {
   id: number;
-  room: { room_id: number; name: string; title: string };
-  plans: number[];
   title: string;
   description: string;
-  starting_time: string;
-  duration: string;
+  kind: StreamKind;
+  speakers: string[];
+  starts_at: string;
+  ends_at: string;
+  opens_at: string;
+  closes_at: string;
 }
 
 export interface StreamLinkResponse {

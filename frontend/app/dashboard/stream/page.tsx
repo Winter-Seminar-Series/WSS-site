@@ -1,63 +1,63 @@
-import { CalendarClock, Radio } from 'lucide-react';
+import { Radio } from 'lucide-react';
 import type { Metadata } from 'next';
 
-import { getStreamEvents } from '@/api/stream.api';
-import { AttendButton } from '@/app/dashboard/stream/_components/AttendButton';
+import { getStreams } from '@/api/stream.api';
+import { StreamCard } from '@/app/dashboard/stream/_components/StreamCard';
 import { withAuth } from '@/lib/auth-guard';
-import { formatDateTime } from '@/lib/dates';
-import { Disclosure } from '@/ui/Disclosure';
+import { formatEventDate, formatTimeOfDay } from '@/lib/dates';
+import { STREAM_KIND_LABELS, groupStreamsByDay } from '@/lib/streams';
 import { EmptyPanel } from '@/ui/Panel';
 import { RichText } from '@/ui/RichText';
 
 export const metadata: Metadata = { title: 'Stream' };
 
 export default async function StreamPage() {
-  const events = await withAuth(getStreamEvents, '/dashboard/stream');
+  const streams = await withAuth(getStreams, '/dashboard/stream');
 
-  if (events.length === 0) {
+  if (streams.length === 0) {
     return (
-      <EmptyPanel Icon={Radio} title="Nothing is streaming right now">
-        Sessions you registered for appear here shortly before they start, with a button to join.
+      <EmptyPanel Icon={Radio} title="No live sessions yet">
+        The sessions you registered for appear here once they are scheduled. Each one can be joined shortly before it
+        starts.
       </EmptyPanel>
     );
   }
 
   return (
-    <ul className="flex flex-col gap-3">
-      {events.map((event) => {
-        const { live } = event;
-        return (
-          <li
-            key={event.id}
-            className="flex flex-col gap-3 rounded-3xl bg-surface p-2 ring-1 ring-line-soft sm:flex-row sm:items-start"
-          >
-            <Disclosure
-              className="grow border-transparent open:border-transparent open:shadow-none"
-              summary={
-                <div className="flex flex-col gap-1.5">
-                  {live ? (
-                    <span className="flex items-center gap-2 text-sm font-bold text-danger">
-                      <span className="size-2 rounded-full bg-danger motion-safe:animate-live" aria-hidden />
-                      Live now
+    <div className="flex flex-col gap-10">
+      {groupStreamsByDay(streams).map((day) => (
+        <section key={day.date} aria-labelledby={`stream-day-${day.date}`} className="flex flex-col gap-4">
+          <h2 id={`stream-day-${day.date}`} className="text-xl font-bold text-ink">
+            <time dateTime={day.date}>{formatEventDate(day.date)}</time>
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {day.streams.map((stream) => (
+              <StreamCard
+                key={stream.id}
+                streamId={stream.id}
+                opensAt={stream.opensAt}
+                startsAt={stream.startsAt}
+                closesAt={stream.closesAt}
+                initialPhase={stream.phase}
+                heading={
+                  <>
+                    <span className="line-clamp-2 font-bold text-ink">{stream.title}</span>
+                    <span className="text-sm text-muted">
+                      <time dateTime={stream.startsAt}>{formatTimeOfDay(stream.startsAt)}</time>–
+                      <time dateTime={stream.endsAt}>{formatTimeOfDay(stream.endsAt)}</time>
+                      {' · '}
+                      {STREAM_KIND_LABELS[stream.kind]}
+                      {stream.speakers.length > 0 && ` · ${stream.speakers.join(', ')}`}
                     </span>
-                  ) : (
-                    <span className="flex items-center gap-2 text-sm font-semibold text-muted">
-                      <CalendarClock className="size-4" aria-hidden />
-                      <time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
-                    </span>
-                  )}
-                  <span className="line-clamp-2 font-bold text-ink">{event.title}</span>
-                </div>
-              }
-            >
-              <RichText html={event.descriptionHtml} className="text-ink/80" />
-            </Disclosure>
-            <div className="px-2 pb-2 sm:p-3">
-              <AttendButton eventId={event.id} live={live} />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+                  </>
+                }
+              >
+                <RichText html={stream.descriptionHtml} className="text-ink/80" />
+              </StreamCard>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }

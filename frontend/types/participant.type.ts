@@ -35,14 +35,24 @@ export interface Certificate {
   fileId: string;
 }
 
-export interface StreamEvent {
+export type StreamKind = 'seminar' | 'workshop' | 'round_table' | 'lab_talk' | 'poster_session';
+
+/** Where a stream is in its window: `open` is joinable before the start, `live` from the start until it closes. */
+export type StreamPhase = 'upcoming' | 'open' | 'live' | 'ended';
+
+export interface Stream {
   id: number;
   title: string;
   descriptionHtml: string;
-  /** ISO timestamp. */
+  kind: StreamKind;
+  speakers: string[];
+  /** ISO timestamps. The room can be joined from `opensAt` until `closesAt`. */
   startsAt: string;
-  /** Started as of when the list was loaded. */
-  live: boolean;
+  endsAt: string;
+  opensAt: string;
+  closesAt: string;
+  /** As of when the list was loaded; the page keeps it current. */
+  phase: StreamPhase;
 }
 
 export interface VideoLicense {
