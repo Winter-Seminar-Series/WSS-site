@@ -104,7 +104,7 @@ export async function getSubEvents(eventId: number, kind: SubEventKind): Promise
     return Promise.all(response.map((item) => toSubEvent(kind, item.sub_event, item.speakers)));
   }
   const response = await httpGet<SingleSpeakerSubEventResponse[]>(path, { tags: [EVENTS_TAG] });
-  return Promise.all(response.map((item) => toSubEvent(kind, item.sub_event, [item.speaker])));
+  return Promise.all(response.map((item) => toSubEvent(kind, item.sub_event, item.speaker ? [item.speaker] : [])));
 }
 
 export async function getSubEvent(eventId: number, kind: SubEventKind, id: number): Promise<SubEvent | null> {

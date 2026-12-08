@@ -44,7 +44,8 @@ export interface SubEventResponse {
 /** `/seminar/:event/`, `/lab-talk/:event/` */
 export interface SingleSpeakerSubEventResponse {
   sub_event: SubEventResponse;
-  speaker: SpeakerResponse;
+  /** `null` for a seminar whose speaker is not known yet. */
+  speaker: SpeakerResponse | null;
 }
 
 /** `/round-table/:event/` */
