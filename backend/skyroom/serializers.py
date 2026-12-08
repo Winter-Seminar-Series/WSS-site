@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from core.models import Speaker
+from core.serializers import OrganizationSerializer
 from skyroom.models import SkyroomEvent, SkyroomRoom
 
 
@@ -26,6 +28,16 @@ class SkyroomEventSerializer(serializers.ModelSerializer):
         return serializers.DurationField().to_representation(stream.ends_at - stream.starts_at)
 
 
+class StreamSpeakerSerializer(serializers.ModelSerializer):
+    """Who presents a stream, for its card: no bio or career, which the stream page does not show."""
+
+    current_organization = OrganizationSerializer(read_only=True)
+
+    class Meta:
+        model = Speaker
+        fields = ('id', 'name', 'designation', 'image', 'image_blurhash', 'current_organization')
+
+
 class StreamSerializer(serializers.ModelSerializer):
     """One session on the participant's stream timeline. `opens_at`..`closes_at` is when a link can be had."""
 
@@ -33,6 +45,7 @@ class StreamSerializer(serializers.ModelSerializer):
     description = serializers.CharField()
     kind = serializers.CharField()
     speakers = serializers.SerializerMethodField()
+    speaker_profiles = StreamSpeakerSerializer(source='speakers', many=True, read_only=True)
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
     opens_at = serializers.DateTimeField()
@@ -40,7 +53,18 @@ class StreamSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SkyroomEvent
-        fields = ('id', 'title', 'description', 'kind', 'speakers', 'starts_at', 'ends_at', 'opens_at', 'closes_at')
+        fields = (
+            'id',
+            'title',
+            'description',
+            'kind',
+            'speakers',
+            'speaker_profiles',
+            'starts_at',
+            'ends_at',
+            'opens_at',
+            'closes_at',
+        )
 
     def get_speakers(self, stream: SkyroomEvent) -> list[str]:
         return [speaker.name for speaker in stream.speakers]

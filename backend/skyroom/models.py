@@ -35,14 +35,17 @@ class SkyroomEventQuerySet(models.QuerySet):
         queries."""
         return self.select_related(
             'room',
-            'sub_event__seminar__speaker',
-            'sub_event__labtalk__speaker',
-            'sub_event__postersession__speaker',
+            'sub_event__seminar__speaker__current_organization',
+            'sub_event__labtalk__speaker__current_organization',
+            'sub_event__postersession__speaker__current_organization',
             'sub_event__roundtable',
             'workshop_session__workshop',
-            'workshop_session__speaker',
+            'workshop_session__speaker__current_organization',
         ).prefetch_related(
-            Prefetch('sub_event__roundtable__speakers', queryset=Speaker.objects.order_by('id')),
+            Prefetch(
+                'sub_event__roundtable__speakers',
+                queryset=Speaker.objects.select_related('current_organization').order_by('id'),
+            ),
         )
 
 

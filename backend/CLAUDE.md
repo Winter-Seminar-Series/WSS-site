@@ -54,7 +54,8 @@ their title, description, speakers and times from it, so editing the session upd
 Tehran wall-clock times (`EVENT_TIMEZONE`). The room can be joined from `start_tolerance` before the start until
 `end_tolerance` after the end. The room and the plans that may join are chosen by hand in the admin, which rejects plans of
 another edition (or another workshop) and a room already used at an overlapping time. `GET /api/skyroom/<event_id>/`
-lists every stream of the edition the participant paid for, with `starts_at`, `ends_at`, `opens_at` and `closes_at`;
+lists every stream of the edition the participant paid for, with `starts_at`, `ends_at`, `opens_at`, `closes_at` and
+`speaker_profiles` (photo, designation, current organization);
 `/api/skyroom/link/<id>/` returns a personal link inside that window, 403 `stream_not_open` / `stream_closed` outside it,
 and 404 without a paid plan. `/api/skyroom/list/` (open streams only, old shape) is deprecated: remove it once the
 frontend that reads `<event_id>/` is deployed. Migration `skyroom/0003` deleted the unlinked 10th-edition rows (one-way).

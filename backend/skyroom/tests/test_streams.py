@@ -16,7 +16,7 @@ from common.testing import (
     make_workshop_plan,
     register,
 )
-from core.models import RoundTable, SubEvent, WorkshopSession
+from core.models import Organization, RoundTable, SubEvent, WorkshopSession
 from skyroom.admin import SkyroomEventForm
 from skyroom.models import EVENT_TIMEZONE, SkyroomEvent, SkyroomRoom
 
@@ -151,6 +151,20 @@ class StreamApiTests(StreamTestCase):
         self.assertEqual(item['title'], self.live.title)
         self.assertEqual(item['kind'], 'seminar')
         self.assertEqual(item['speakers'], [self.live.sub_event.seminar.speaker.name])
+        speaker = self.live.sub_event.seminar.speaker
+        self.assertEqual(
+            item['speaker_profiles'],
+            [
+                {
+                    'id': speaker.pk,
+                    'name': speaker.name,
+                    'designation': 'Professor',
+                    'image': None,
+                    'image_blurhash': '',
+                    'current_organization': None,
+                }
+            ],
+        )
         self.assertEqual(datetime.datetime.fromisoformat(item['opens_at'].replace('Z', '+00:00')), self.live.opens_at)
 
     def test_timeline_query_count_does_not_grow_with_streams(self):
@@ -163,7 +177,12 @@ class StreamApiTests(StreamTestCase):
             starting_time=datetime.time(18),
             ending_time=datetime.time(20),
         )
-        RoundTable.objects.create(sub_event=sub_event).speakers.set([make_speaker(), make_speaker()])
+        organization = Organization.objects.create(name='Sharif University of Technology')
+        speakers = [make_speaker(), make_speaker()]
+        for speaker in speakers:
+            speaker.current_organization = organization
+            speaker.save()
+        RoundTable.objects.create(sub_event=sub_event).speakers.set(speakers)
         self.stream(sub_event)
         self.stream(make_workshop_plan(self.event).workshop.workshopsession_set.get())
 

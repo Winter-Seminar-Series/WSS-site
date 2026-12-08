@@ -69,7 +69,7 @@ async function toSpeaker(speaker: SpeakerResponse): Promise<Speaker> {
   };
 }
 
-function toOrganization(organization: OrganizationResponse): CareerStep {
+export function toOrganization(organization: OrganizationResponse): CareerStep {
   return { name: organization.name, logo: organization.logo, href: parseHttpUrl(organization.website)?.href ?? null };
 }
 
