@@ -5,14 +5,16 @@ import { useTransition } from 'react';
 
 import { streamLinkAction } from '@/actions/dashboard.actions';
 import { toast } from '@/lib/toast';
-import { Button } from '@/ui/Button';
+import { Button, type ButtonSize } from '@/ui/Button';
 
 interface Props {
   eventId: number;
   live: boolean;
+  size?: ButtonSize;
+  className?: string;
 }
 
-export function AttendButton({ eventId, live }: Props) {
+export function AttendButton({ eventId, live, size, className = 'w-full sm:w-auto sm:min-w-28' }: Props) {
   const [pending, startTransition] = useTransition();
 
   const attend = () => {
@@ -31,12 +33,7 @@ export function AttendButton({ eventId, live }: Props) {
   };
 
   return (
-    <Button
-      onClick={attend}
-      disabled={pending}
-      variant={live ? 'primary' : 'soft'}
-      className="w-full sm:w-auto sm:min-w-28"
-    >
+    <Button onClick={attend} disabled={pending} variant={live ? 'primary' : 'soft'} size={size} className={className}>
       {pending ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Play className="size-5" aria-hidden />}
       Join
     </Button>
