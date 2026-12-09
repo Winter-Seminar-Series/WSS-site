@@ -107,7 +107,8 @@ export const DASHBOARD_TABS: DashboardTab[] = [
 /** Registration switches for the current edition. */
 export const REGISTRATION = {
   inPersonOpen: true,
-  posterSubmissionOpen: true,
+  /** Closed after the 8 Dec 2026 23:59 deadline. */
+  posterSubmissionOpen: false,
   labBrochureSubmissionOpen: true,
   /** The API also stops taking CVs once the edition's last day is over. */
   cvSubmissionOpen: true,

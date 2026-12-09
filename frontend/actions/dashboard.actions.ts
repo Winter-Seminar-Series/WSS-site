@@ -6,7 +6,7 @@ import { deleteCv, uploadCv } from '@/api/cv.api';
 import { uploadLabBrochure } from '@/api/lab-lounge.api';
 import { uploadPoster } from '@/api/poster-session.api';
 import { getStreamLink } from '@/api/stream.api';
-import { MAX_CV_BYTES } from '@/lib/dashboard';
+import { MAX_CV_BYTES, REGISTRATION } from '@/lib/dashboard';
 import { CURRENT_EDITION } from '@/lib/editions';
 import { errorMessage, formError, formValues } from '@/lib/form';
 import type { FormState } from '@/lib/form';
@@ -44,6 +44,7 @@ const invalidFile = (message: string, formData?: FormData): FormState => ({
 });
 
 export async function uploadPosterAction(_state: FormState, formData: FormData): Promise<FormState> {
+  if (!REGISTRATION.posterSubmissionOpen) return invalidFile('The poster submission deadline has passed.');
   const checked = await checkPdf(formData.get('file'), 'Posters');
   if ('error' in checked) return invalidFile(checked.error);
 
