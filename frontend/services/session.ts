@@ -2,11 +2,17 @@ import { getIronSession } from 'iron-session';
 import type { SessionOptions } from 'iron-session';
 import { cookies } from 'next/headers';
 
-import { AUTH_HINT_COOKIE } from '@/lib/auth-hint';
+import { AUTH_HINT_COOKIE, authHintCookieOptions } from '@/lib/auth-hint';
 import { jwtExpiresAt } from '@/lib/jwt';
 import type { TokenPairResponse } from '@/types/participant.api.type';
 
 export const SESSION_COOKIE = 'winter-seminar-series';
+
+/**
+ * How long the sealed session (and its cookie) lasts: the API's 30-day refresh token (REFRESH_TOKEN_LIFETIME in
+ * backend/WSS/settings.py). Every refresh rotates the token and re-seals the session, so it slides with use.
+ */
+export const SESSION_TTL_SECONDS = 30 * 24 * 3600;
 
 export interface SessionData {
   accessToken?: string;
@@ -27,6 +33,7 @@ function sessionOptions(): SessionOptions {
   return {
     password: sessionPassword(),
     cookieName: SESSION_COOKIE,
+    ttl: SESSION_TTL_SECONDS,
     cookieOptions: { secure: process.env.NODE_ENV === 'production', sameSite: 'lax' },
   };
 }
@@ -53,12 +60,7 @@ export async function saveTokens(tokens: TokenPairResponse): Promise<void> {
   session.expiresAt = expiresAt;
   await session.save();
 
-  (await cookies()).set(AUTH_HINT_COOKIE, '1', {
-    path: '/',
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    expires: new Date(expiresAt),
-  });
+  (await cookies()).set(AUTH_HINT_COOKIE, '1', authHintCookieOptions(expiresAt));
 }
 
 export async function clearSession(): Promise<void> {
