@@ -13,7 +13,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView, TokenRefreshView
 
 from common.throttling import EmailRateThrottle, ScopedRateThrottle
 from core.models import Event, WorkshopSession
@@ -54,6 +54,11 @@ class SignInView(TokenObtainPairView):
 
 class SignInRefreshView(TokenRefreshView):
     """Called by the frontend's proxy.ts, server to server, for every signed-in visitor: not rate limited."""
+
+
+class SignOutView(TokenBlacklistView):
+    """POST `{refresh}` blacklists the session's refresh token, so a copy of the session cookie dies with the logout.
+    Holding the token is the proof: no other credential is needed. 401 when it is already invalid."""
 
 
 class SignUpView(generics.CreateAPIView):

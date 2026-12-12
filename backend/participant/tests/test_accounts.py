@@ -85,6 +85,28 @@ class SignInTests(APITest):
         )
 
 
+class SignOutTests(APITest):
+    def sign_out(self, refresh: str):
+        return self.client.post('/api/sign-out/', {'refresh': refresh}, format='json')
+
+    def refresh(self, refresh: str):
+        return self.client.post('/api/sign-in/refresh/', {'refresh': refresh}, format='json')
+
+    def test_signing_out_ends_the_session_for_every_copy_of_it(self):
+        session = RefreshToken.for_user(make_participant('ada@example.com').user)
+
+        self.assertEqual(self.sign_out(str(session)).status_code, 200)
+
+        self.assertTrue(BlacklistedToken.objects.filter(token__jti=session['jti']).exists())
+        self.assertEqual(self.refresh(str(session)).status_code, 401)
+
+    def test_a_session_that_has_already_ended_is_a_401(self):
+        session = RefreshToken.for_user(make_participant('ada@example.com').user)
+        self.sign_out(str(session))
+        self.assertEqual(self.sign_out(str(session)).status_code, 401)
+        self.assertEqual(self.sign_out('not-a-token').status_code, 401)
+
+
 class PasswordResetTests(APITest):
     def setUp(self):
         super().setUp()

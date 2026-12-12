@@ -5,6 +5,7 @@ from participant import views
 urlpatterns = [
     path('sign-in/', views.SignInView.as_view(), name='sign-in'),
     path('sign-in/refresh/', views.SignInRefreshView.as_view(), name='sign-in-refresh'),
+    path('sign-out/', views.SignOutView.as_view(), name='sign-out'),
     path('sign-up/', views.SignUpView.as_view(), name='sign-up'),
     path('password-reset/', views.PasswordResetView.as_view(), name='password-reset'),
     path('password-change/', views.PasswordChangeView.as_view(), name='password-change'),
