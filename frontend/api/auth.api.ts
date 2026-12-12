@@ -5,6 +5,11 @@ export function signIn(email: string, password: string): Promise<TokenPairRespon
   return httpPost<TokenPairResponse>('/sign-in/', { email, password });
 }
 
+/** Blacklists the refresh token, so no copy of the session can be refreshed again. */
+export function signOut(refresh: string): Promise<unknown> {
+  return httpPost('/sign-out/', { refresh });
+}
+
 export function signUp(email: string, password: string): Promise<unknown> {
   return httpPost('/sign-up/', { user: { email, password } });
 }

@@ -63,7 +63,11 @@ export async function saveTokens(tokens: TokenPairResponse): Promise<void> {
   (await cookies()).set(AUTH_HINT_COOKIE, '1', authHintCookieOptions(expiresAt));
 }
 
-export async function clearSession(): Promise<void> {
-  (await getSession()).destroy();
+/** Ends the session here, and returns its refresh token so the caller can revoke it at the API. */
+export async function clearSession(): Promise<string | undefined> {
+  const session = await getSession();
+  const { refreshToken } = session;
+  session.destroy();
   (await cookies()).delete(AUTH_HINT_COOKIE);
+  return refreshToken;
 }

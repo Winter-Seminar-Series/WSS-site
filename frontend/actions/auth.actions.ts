@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
-import { changePassword, confirmPasswordReset, requestPasswordReset, signIn, signUp } from '@/api/auth.api';
+import { changePassword, confirmPasswordReset, requestPasswordReset, signIn, signOut, signUp } from '@/api/auth.api';
 import { formError, safeRedirectPath, validationState } from '@/lib/form';
 import type { FormState } from '@/lib/form';
 import { isHttpError } from '@/services/http';
@@ -111,6 +111,13 @@ export async function changePasswordAction(_state: FormState, formData: FormData
 }
 
 export async function logoutAction(): Promise<void> {
-  await clearSession();
+  const refreshToken = await clearSession();
+  if (refreshToken) {
+    // Revoke it too, or a copy of the cookie would stay valid for the rest of the refresh token's 30 days. Signing out
+    // must still work when the API is down or the token is already invalid, so a failure here only goes to the log.
+    await signOut(refreshToken).catch((error: unknown) =>
+      console.warn('Could not revoke the session on sign-out', error),
+    );
+  }
   redirect('/');
 }
