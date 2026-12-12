@@ -56,7 +56,8 @@ class PaymentRecord(models.Model):
 class PaymentRequest(PaymentRecord):
     plans = models.ManyToManyField(ParticipationPlan)
     participant = models.ForeignKey(Participant, on_delete=models.CASCADE)
-    discount = models.ForeignKey(PaymentDiscount, on_delete=models.CASCADE, null=True, blank=True)
+    # PROTECT: deleting a code that has been used must not delete the payments (and the record of what they paid).
+    discount = models.ForeignKey(PaymentDiscount, on_delete=models.PROTECT, null=True, blank=True)
     # Whose referral code the payer entered. Only set on the payer's first registration in an edition; it changes
     # nothing about the price. SET_NULL: deleting the referrer's account must not delete someone else's payment.
     referrer = models.ForeignKey(
@@ -97,7 +98,7 @@ class GroupPaymentRequest(PaymentRecord):
     plan = models.ForeignKey(ParticipationPlan, on_delete=models.CASCADE)
     participant = models.ForeignKey(Participant, on_delete=models.CASCADE)
     participant_numbers = models.IntegerField(default=1)
-    discount = models.ForeignKey(PaymentDiscount, on_delete=models.CASCADE, null=True, blank=True)
+    discount = models.ForeignKey(PaymentDiscount, on_delete=models.PROTECT, null=True, blank=True)
     group_discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
     participant_emails = ArrayField(models.EmailField(), blank=True, default=list)
 
