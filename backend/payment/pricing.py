@@ -109,23 +109,43 @@ def allocate(
     return Allocation(mode=paid.get('mode', 0), addons=addon_paid)
 
 
-def scale(allocation: Allocation, workshops: int, actual: int) -> Allocation:
-    """`allocation` (plus `workshops`, paid in full) rescaled so it adds up to `actual`: what the bank really took when
-    prices have changed since. Rounding Rial go to the mode, or the first add-on without one."""
-    expected = allocation.mode + sum(allocation.addons.values()) + workshops
-    if expected == actual:
-        return allocation
-    if expected == 0:
-        return Allocation(mode=0, addons={key: 0 for key in allocation.addons})
-    mode = allocation.mode * actual // expected
-    addons = {key: amount * actual // expected for key, amount in allocation.addons.items()}
-    rest = actual - workshops * actual // expected - mode - sum(addons.values())
-    if allocation.mode or not addons:
-        mode += rest
+def scale(
+    allocation: Allocation, workshops: int, actual: int, full_price_addons: Iterable[int] = ()
+) -> Allocation:
+    """`allocation` adjusted so the order adds up to `actual`, what the bank really took, when today's prices or codes
+    give another total.
+
+    Workshops and the add-ons in `full_price_addons` (not discountable) were paid in full, so they keep their price and
+    the difference goes to the discounted items alone: that is where an edited discount code or price shows. Only when
+    that cannot work (the full-price items alone come to more than was paid, or nothing was discounted) is the whole
+    order rescaled proportionally. Rounding Rial go to the mode, or the first add-on without one.
+    """
+    full_price_addons = set(full_price_addons)
+    fixed = workshops + sum(amount for key, amount in allocation.addons.items() if key in full_price_addons)
+    discounted = {'mode': allocation.mode} if allocation.mode else {}
+    discounted.update({key: amount for key, amount in allocation.addons.items() if key not in full_price_addons})
+    if discounted and actual >= fixed:
+        scaled = _proportional(discounted, actual - fixed)
+        addons = {key: scaled.get(key, amount) for key, amount in allocation.addons.items()}
+        return Allocation(mode=scaled.get('mode', 0), addons=addons)
+
+    everything = {'mode': allocation.mode, **allocation.addons, 'workshops': workshops}
+    scaled = _proportional(everything, actual)
+    return Allocation(mode=scaled['mode'], addons={key: scaled[key] for key in allocation.addons})
+
+
+def _proportional(parts: dict, total: int) -> dict:
+    """`parts` rescaled to add up to `total`, the rounding Rial going to the first part (the mode when present)."""
+    current = sum(parts.values())
+    if current == total:
+        return dict(parts)
+    if current == 0:
+        scaled = {key: 0 for key in parts}
     else:
-        first = next(iter(addons))
-        addons[first] += rest
-    return Allocation(mode=mode, addons=addons)
+        scaled = {key: amount * total // current for key, amount in parts.items()}
+    first = next(iter(parts))
+    scaled[first] += total - sum(scaled.values())
+    return scaled
 
 
 def group_discount_percentage(participants: int) -> int:

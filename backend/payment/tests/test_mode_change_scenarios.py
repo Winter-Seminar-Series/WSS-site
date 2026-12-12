@@ -70,10 +70,35 @@ class AllocationTests(SimpleTestCase):
         allocation = self.assert_adds_up(None)
         self.assertEqual((allocation.mode, allocation.addons), (3_000_000, {10: 800_000, 11: 100_000}))
 
-    def test_scale_to_what_the_bank_charged(self):
+    def test_an_edited_code_only_moves_the_discounted_items(self):
+        # Production order 5402: in-person 11,000,000 under scu_cs (25% then, 30% now) plus lunch 5,800,000 at full
+        # price. Today's prices give 7,700,000 + 5,800,000; the bank charged 14,050,000.
+        allocation = pricing.Allocation(mode=7_700_000, addons={1: 5_800_000})
+        scaled = pricing.scale(allocation, 0, 14_050_000, full_price_addons=[1])
+        self.assertEqual((scaled.mode, scaled.addons), (8_250_000, {1: 5_800_000}))
+
+    def test_workshops_keep_their_price(self):
+        allocation = pricing.Allocation(mode=3_000_000, addons={10: 1_000_000})
+        scaled = pricing.scale(allocation, 500_000, 2_500_000)
+        self.assertEqual((scaled.mode, scaled.addons), (1_500_000, {10: 500_000}))
+
+    def test_rounding_still_adds_up(self):
+        allocation = pricing.Allocation(mode=3_333_333, addons={10: 1_111_111, 11: 50_000})
+        scaled = pricing.scale(allocation, 0, 4_000_001, full_price_addons=[11])
+        self.assertEqual(scaled.mode + sum(scaled.addons.values()), 4_000_001)
+        self.assertEqual(scaled.addons[11], 50_000)
+
+    def test_full_price_items_worth_more_than_was_paid_rescale_everything(self):
+        allocation = pricing.Allocation(mode=1_000_000, addons={1: 5_800_000})
+        scaled = pricing.scale(allocation, 0, 3_400_000, full_price_addons=[1])
+        self.assertEqual((scaled.mode, scaled.addons), (500_000, {1: 2_900_000}))
+
+    def test_nothing_discounted_rescales_everything(self):
+        scaled = pricing.scale(pricing.Allocation(mode=0, addons={1: 5_800_000}), 0, 5_000_000, full_price_addons=[1])
+        self.assertEqual(scaled.addons, {1: 5_000_000})
+
+    def test_unchanged_when_the_bank_agrees(self):
         allocation = pricing.Allocation(mode=3_000_000, addons={10: 800_000})
-        scaled = pricing.scale(allocation, 500_000, 2_150_000)
-        self.assertEqual(scaled.mode + sum(scaled.addons.values()) + 500_000 * 2_150_000 // 4_300_000, 2_150_000)
         self.assertEqual(pricing.scale(allocation, 0, 3_800_000), allocation)
 
 
@@ -315,6 +340,14 @@ class SnapshotCommandTests(ModeChangeTest):
     def test_records_the_split_when_the_bank_agrees(self):
         self.run_command()
         self.assertEqual(self.mode_paid(), 1_600_000)
+
+    def test_a_full_price_add_on_keeps_its_price(self):
+        # Like production order 5402: a code edited from 25% to 30% after payment, with lunch bought at full price.
+        lunch = make_addon(self.online, price=5_800_000, discountable=False)
+        PaymentRequestAddon.objects.create(payment=self.payment, addon=lunch, quantity=1)
+        self.run_command(amount=1_500_000 + 5_800_000)  # 25% off online then; today's 20% would say 1,600,000.
+        self.assertEqual(self.mode_paid(), 1_500_000)
+        self.assertEqual(self.payment.addon_lines.get().paid, 5_800_000)
 
     def test_rescales_to_what_the_bank_charged(self):
         self.run_command(amount=1_200_000)  # The online price was lower when they paid.

@@ -5,8 +5,9 @@
 
 Run it once after deploying the migration, before anyone changes a price: mode changes (payment.mode_changes) refund
 and charge from these amounts. For each paid order without a snapshot, the split comes from today's prices
-(pricing.allocate). When the order reached the bank, the total is checked against what the payment service charged,
-and if prices changed since, the split is rescaled to that real total and the order is reported. Orders that cost
+(pricing.allocate). When the order reached the bank, the total is checked against what the payment service charged.
+If prices or discount codes changed since, the difference goes to the discounted items, because workshops and
+non-discountable add-ons were paid in full, and the order is reported (pricing.scale). Orders that cost
 nothing never reached the bank and are recorded as free.
 
 Safe to re-run: it only fills empty snapshots, each order in its own transaction with a conditional UPDATE.
@@ -69,7 +70,8 @@ class Command(BaseCommand):
         actual = gateway.paid_amount(payment.order_id) if payment.order_id else 0
         rescaled = actual != expected
         if rescaled:
-            allocation = pricing.scale(allocation, workshops, actual)
+            full_price = [line.addon_id for line in lines if not line.addon.discountable]
+            allocation = pricing.scale(allocation, workshops, actual, full_price)
             self.stdout.write(
                 f'Order {payment.pk}: today\'s prices give {expected} Rial but the bank charged {actual}; rescaled.'
             )
