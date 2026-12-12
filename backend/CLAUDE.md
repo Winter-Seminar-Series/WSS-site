@@ -77,9 +77,15 @@ date, 403 `mode_change_closed` after that).
   comes off the mode first, a percentage off every item alike. For orders that predate the snapshot, run
   `python manage.py snapshot_payment_prices --event <id> [--dry-run]` once after deploying. It splits the amount the
   payment service really charged, rescaling it if prices changed since, and it never overwrites a snapshot.
-- **Price:** the change costs `mode_price(new)` under the discount of the original payment, minus what was paid towards
-  the mode so far. So a price edited after payment changes nothing, a fixed-amount code never comes off twice, and the
-  discount is reused without spending a use.
+- **Price:** the change costs the new plan, minus what was paid towards the mode so far. A fixed-amount code never
+  comes off twice, and the discount is reused without spending a use.
+- **When in doubt, the organisers never lose.** A participant who loses out is put right by support, by hand.
+  - **Price of the new plan:** the higher of the code's discount today and the share of the full price really paid
+    (`pricing.cautious_mode_price`), never above the full price. This covers a code or price edited after payment.
+  - **Order with no snapshot:** 409 `mode_change_needs_support`, rather than a guess.
+  - **Add-on with no snapshot:** refunds nothing.
+  - **Add-ons by default:** kept (`addons_on_mode_change` defaults to `keep`); refunding them is opt-in per plan.
+  - **Discount codes:** a used code cannot be deleted (`PROTECT`), so its payments are never lost.
 - **Free registrations:** one with a 100% or group code, or added by hand, pays the full difference.
 - **Refund cap:** a credit is capped at what was paid towards the mode so far, so a free registration gets nothing back.
 - **Frozen basis:** the pricing basis is set on the registration's first change.
@@ -89,8 +95,8 @@ date, 403 `mode_change_closed` after that).
 - **Paid but deleted:** if an organiser deletes the registration while its upgrade is being paid, the change becomes
   `review` (paid, needs an organiser) instead of failing.
 - **Add-ons:** the plan left behind decides what happens to its add-ons (`ParticipationPlan.addons_on_mode_change`):
-  `refund` (the default: they are removed and priced into the refund; a fixed-amount discount is attributed to the
-  mode only), `keep`, or `block` (400 `addons_block_mode_change`).
+  `keep` (the default), `refund` (they are removed and their recorded price is refunded), or `block` (400
+  `addons_block_mode_change`).
 - **Endpoints:** `POST /api/payment/mode-change/<event_id>/quote/ {plan}` prices the change.
   `POST /api/payment/mode-change/<event_id>/` requests it, and `GET` on the same URL lists the participant's changes.
 - **Upgrade (money due):** it goes to the bank (`callback_url` is `PAYMENT_CALLBACK_URL/mode-change/<id>`). It applies

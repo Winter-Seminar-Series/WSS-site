@@ -119,7 +119,8 @@ class ParticipationPlan(models.Model):
     addons_on_mode_change = models.CharField(
         max_length=10,
         choices=ADDONS_ON_MODE_CHANGE_CHOICES,
-        default=ADDONS_REFUND,
+        # Keep by default: refunding add-ons costs the organisers money, so it is an opt-in per plan.
+        default=ADDONS_KEEP,
         help_text="Mode of attendance only: what happens to this plan's add-ons when a participant leaves it for "
         'another mode of attendance.',
     )

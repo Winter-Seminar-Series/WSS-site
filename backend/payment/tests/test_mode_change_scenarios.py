@@ -145,11 +145,70 @@ class PaidAmountTests(ModeChangeTest):
         AddonPurchase.objects.create(participant=self.participant, addon=lunch, quantity=1, payment=payment)
         lunch.price = 900_000
         lunch.save()
+        ParticipationPlan.objects.filter(pk=self.in_person.pk).update(addons_on_mode_change=ParticipationPlan.ADDONS_REFUND)
         self.assertEqual(self.quote(self.online).json()['addon_refunds'][0]['amount'], 350_000)
+
+    def test_without_a_snapshot_support_settles_it(self):
+        self.register_paid(self.online)
+        PaymentRequest.objects.update(mode_paid=None)
+        response = self.quote(self.in_person)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.error_codes(response), ['mode_change_needs_support'])
 
     def test_a_snapshot_of_zero_is_a_free_registration(self):
         self.register_with_snapshot(self.online, 0, make_discount(self.event, percentage=100))
         self.assertEqual(self.quote(self.in_person).json()['amount_due'], 1_000_000)
+
+
+class CautiousPricingTests(ModeChangeTest):
+    """Production cases where a code or a plan was edited after payment: whichever reading costs the organisers less
+    wins. Prices as in edition 11: online 5,000,000, in-person 11,000,000."""
+
+    def setUp(self):
+        super().setUp()
+        set_price(self.online, 5_000_000)
+        set_price(self.in_person, 11_000_000)
+
+    def register_with_snapshot(self, plan, mode_paid, percentage):
+        registration = self.register_paid(plan, make_discount(self.event, percentage=percentage))
+        PaymentRequest.objects.filter(participant=self.participant).update(mode_paid=mode_paid)
+        return registration
+
+    def test_a_code_cut_after_payment_refunds_by_todays_smaller_discount(self):
+        # nargespvq4: 40% when paid (6,600,000), 35% now. Online at 35% is 3,250,000, at 40% 3,000,000.
+        self.register_with_snapshot(self.in_person, 6_600_000, 35)
+        self.assertEqual(self.quote(self.online).json()['refund_amount'], 6_600_000 - 3_250_000)
+
+    def test_a_code_raised_after_payment_refunds_by_the_share_really_paid(self):
+        # scu_cs: 25% when paid (8,250,000), 30% now. Online at 25% is 3,750,000, at 30% 3,500,000.
+        self.register_with_snapshot(self.in_person, 8_250_000, 30)
+        self.assertEqual(self.quote(self.online).json()['refund_amount'], 8_250_000 - 3_750_000)
+
+    def test_an_upgrade_pays_by_the_smaller_discount(self):
+        # Paid online at 25% (3,750,000), code now 30%: in-person costs 8,250,000 (25%), not 7,700,000 (30%).
+        self.register_with_snapshot(self.online, 3_750_000, 30)
+        self.assertEqual(self.quote(self.in_person).json()['amount_due'], 8_250_000 - 3_750_000)
+
+    def test_a_near_full_price_payment_upgrades_near_full_price(self):
+        # Order 6352: daneshjoo, now 30%, but 4,999,001 was paid for online.
+        self.register_with_snapshot(self.online, 4_999_001, 30)
+        self.assertEqual(self.quote(self.in_person).json()['amount_due'], 10_997_803 - 4_999_001)
+
+    def test_more_paid_than_the_plan_costs_never_prices_above_full(self):
+        # Order 5247: paid in-person at 25% (8,250,000), then moved to online by hand.
+        self.register_with_snapshot(self.online, 8_250_000, 25)
+        self.assertEqual(self.quote(self.in_person).json()['amount_due'], 11_000_000 - 8_250_000)
+
+
+class ProtectedDiscountTests(ModeChangeTest):
+    def test_a_used_code_cannot_be_deleted(self):
+        from django.db.models import ProtectedError
+
+        discount = make_discount(self.event, percentage=20)
+        self.register_paid(self.online, discount)
+        with self.assertRaises(ProtectedError):
+            discount.delete()
+        self.assertTrue(PaymentRequest.objects.exists())
 
 
 class ReUpgradeTests(ModeChangeTest):
@@ -324,7 +383,8 @@ class SnapshotCommandTests(ModeChangeTest):
         super().setUp()
         self.paid = self.register_paid(self.online, make_discount(self.event, percentage=20))
         self.payment = PaymentRequest.objects.get()
-        PaymentRequest.objects.filter(pk=self.payment.pk).update(order_id='order-9')
+        # An order from before checkout recorded prices.
+        PaymentRequest.objects.filter(pk=self.payment.pk).update(order_id='order-9', mode_paid=None)
 
     def run_command(self, *args, amount=1_600_000, **gateway):
         with mock.patch('payment.management.commands.snapshot_payment_prices.PaymentGateway') as client:

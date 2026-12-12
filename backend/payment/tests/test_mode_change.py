@@ -12,7 +12,7 @@ from participant.models import AddonPurchase, Participation, ParticipationPlan
 from payment import pricing
 from payment.gateway import Transaction, TransactionStatus
 from payment.mode_changes import mark_refunded
-from payment.models import ModeChange, PaymentRequest, PaymentStatus
+from payment.models import ModeChange, PaymentRequest, PaymentRequestAddon, PaymentStatus
 from payment.validators import normalize_card_number, normalize_iban
 
 CARD = '4111 1111 1111 1111'
@@ -41,7 +41,10 @@ class ModeChangeTest(APITest):
         self.url = f'/api/payment/mode-change/{self.event.pk}/'
 
     def register_paid(self, plan, discount=None) -> Participation:
-        payment = PaymentRequest.objects.create(participant=self.participant, discount=discount)
+        # Recorded like checkout does (PaymentRequest.mode_paid).
+        payment = PaymentRequest.objects.create(
+            participant=self.participant, discount=discount, mode_paid=pricing.mode_price(plan, discount)
+        )
         payment.plans.set([plan])
         payment.set_status(PaymentStatus.PAID)
         return register(self.participant, plan)
@@ -189,17 +192,21 @@ class AddonTests(ModeChangeTest):
         super().setUp()
         self.lunch = make_addon(self.in_person, price=400_000, name='Lunch', discountable=True, max_per_participant=3)
         self.registration = self.register_paid(self.in_person, make_discount(self.event, percentage=25))
+        payment = PaymentRequest.objects.get(participant=self.participant)
+        PaymentRequestAddon.objects.create(payment=payment, addon=self.lunch, quantity=2, paid=600_000)
         self.purchase = AddonPurchase.objects.create(
-            participant=self.participant,
-            addon=self.lunch,
-            quantity=2,
-            payment=PaymentRequest.objects.get(participant=self.participant),
+            participant=self.participant, addon=self.lunch, quantity=2, payment=payment
         )
+        self.set_policy(ParticipationPlan.ADDONS_REFUND)
 
     def set_policy(self, policy):
         ParticipationPlan.objects.filter(pk=self.in_person.pk).update(addons_on_mode_change=policy)
 
-    def test_refunds_them_by_default(self):
+    def test_kept_by_default(self):
+        plan = make_mode_plan(self.event, name='Hybrid')
+        self.assertEqual(plan.addons_on_mode_change, ParticipationPlan.ADDONS_KEEP)
+
+    def test_refund(self):
         quote = self.quote(self.online).json()
         # Mode: (3,000,000 - 2,000,000) × 75%; lunch: 2 × 400,000 × 75%.
         self.assertEqual(quote['refund_amount'], 750_000 + 600_000)
@@ -226,6 +233,10 @@ class AddonTests(ModeChangeTest):
 
     def test_units_added_by_hand_are_removed_without_a_refund(self):
         AddonPurchase.objects.filter(pk=self.purchase.pk).update(payment=None)
+        self.assertEqual(self.quote(self.online).json()['addon_refunds'][0]['amount'], 0)
+
+    def test_an_add_on_without_a_price_snapshot_is_not_refunded(self):
+        PaymentRequestAddon.objects.update(paid=None)
         self.assertEqual(self.quote(self.online).json()['addon_refunds'][0]['amount'], 0)
 
 

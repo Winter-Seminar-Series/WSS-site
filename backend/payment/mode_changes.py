@@ -67,6 +67,12 @@ class UpgradeAfterDowngrade(PermissionDenied):
     default_code = 'upgrade_after_downgrade'
 
 
+class PriceUnknown(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = 'We cannot price this change yet. Please contact support to change your mode of attendance.'
+    default_code = 'mode_change_needs_support'
+
+
 class ModeChangePending(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_detail = 'A payment for an earlier change is still waiting for the bank. Please try again in a few minutes.'
@@ -91,6 +97,8 @@ class Basis:
     original_payment: PaymentRequest | None
     discount: PaymentDiscount | None
     original_mode_paid: int
+    # Today's price of the plan that payment bought, to read what share of it was paid.
+    original_plan_price: int
 
 
 @dataclass(frozen=True)
@@ -150,12 +158,12 @@ def pricing_basis(participation: Participation) -> Basis:
     first = (
         ModeChange.objects.filter(participation=participation)
         .exclude(status=ModeChange.Status.FAILED)
-        .select_related('original_payment', 'discount')
+        .select_related('original_payment', 'discount', 'from_plan')
         .order_by('pk')
         .first()
     )
     if first is not None:
-        return Basis(first.original_payment, first.discount, first.original_mode_paid)
+        return Basis(first.original_payment, first.discount, first.original_mode_paid, first.from_plan.price)
 
     payment = (
         PaymentRequest.objects.filter(
@@ -166,15 +174,15 @@ def pricing_basis(participation: Participation) -> Basis:
         .first()
     )
     if payment is None:  # Registered by hand: nothing was paid.
-        return Basis(None, None, 0)
+        return Basis(None, None, 0, participation.plan.price)
     paid = payment.mode_paid
     if paid is None:
-        # An order from before the snapshot that `snapshot_payment_prices` has not reached: today's price stands in.
-        logger.warning('Payment %s has no price snapshot; pricing a mode change from current prices', payment.pk)
-        plans = list(payment.plans.all())
-        paid = pricing.allocate(plans, payment.discount, list(payment.addon_lines.select_related('addon'))).mode
+        # An order from before the snapshot that `snapshot_payment_prices` has not reached. Guessing from today's
+        # prices could cost the organisers money, so support settles it instead.
+        logger.warning('Payment %s has no price snapshot; its mode change needs support', payment.pk)
+        raise PriceUnknown()
     # A free registration has no discount to carry over: it pays the full difference.
-    return Basis(payment, payment.discount if paid else None, paid)
+    return Basis(payment, payment.discount if paid else None, paid, participation.plan.price)
 
 
 def paid_towards_mode(participation: Participation, basis: Basis) -> int:
@@ -211,10 +219,11 @@ def _addon_paid(purchase: AddonPurchase) -> int:
         return 0
     line = next((line for line in payment.addon_lines.all() if line.addon_id == purchase.addon_id), None)
     if line is not None and line.paid is not None:
-        return line.paid
-    logger.warning('Payment %s has no price snapshot for add-on %s; refunding at its current price', payment.pk,
-                   purchase.addon_id)
-    return pricing.addon_paid(purchase.addon, purchase.quantity, payment.discount)
+        # Never more than these units cost at the price recorded for the order's whole line.
+        return line.paid * min(purchase.quantity, line.quantity) // line.quantity
+    # Unknown: nothing is refunded rather than a guess; support settles it if the participant asks.
+    logger.warning('Payment %s has no price snapshot for add-on %s; refunding nothing', payment.pk, purchase.addon_id)
+    return 0
 
 
 def _ensure_open(participation: Participation) -> None:
@@ -236,7 +245,13 @@ def _price(participation: Participation, to_plan: ParticipationPlan) -> ModeChan
     basis = pricing_basis(participation)
     paid = paid_towards_mode(participation, basis)
     if basis.original_mode_paid:
-        delta = pricing.mode_price(to_plan, basis.discount) - paid
+        cost = pricing.cautious_mode_price(
+            to_plan,
+            basis.discount,
+            original_paid=basis.original_mode_paid,
+            original_price=basis.original_plan_price,
+        )
+        delta = cost - paid
     else:  # A free registration: the full difference, never a credit beyond what later upgrades cost.
         delta = to_plan.price - participation.plan.price
     if delta < 0:

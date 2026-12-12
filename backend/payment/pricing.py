@@ -167,6 +167,20 @@ def mode_price(plan: ParticipationPlan, discount: Discount | None) -> int:
     return int(apply_discount(plan.price, discount))
 
 
+def cautious_mode_price(
+    plan: ParticipationPlan, discount: Discount | None, *, original_paid: int, original_price: int
+) -> int:
+    """What a mode of attendance costs a participant moving to it, never less than either way of reading their
+    discount: the code as it is today (`mode_price`), or the share of the full price they really paid for their first
+    plan. A code edited after payment, or a price edited since, can then only make the move dearer, not cheaper: the
+    organisers never lose, and a participant who loses out is put right by hand. Never above the full price."""
+    if original_price <= 0:
+        return plan.price
+    ratio = min(original_paid, original_price)  # paid share of the original plan, at most all of it
+    by_share = -(-plan.price * ratio // original_price)  # rounded up
+    return max(mode_price(plan, discount), by_share)
+
+
 def addon_paid(addon: PlanAddon, quantity: int, discount: Discount | None) -> int:
     """What units of an add-on cost when bought under `discount`, for refunding them.
 
