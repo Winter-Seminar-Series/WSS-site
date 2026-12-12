@@ -175,10 +175,11 @@ AUTH_PASSWORD_VALIDATORS = [
 # Lifetime of a password-reset link. The token is Django's HMAC token: it also dies once the password changes.
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', str(60 * 60)))
 
-# The frontend's proxy.ts refreshes the access token a minute before it expires; keep the two in step.
+# The frontend's proxy.ts refreshes the access token a minute before it expires; keep the two in step. Its session
+# cookie lives as long as the refresh token (SESSION_TTL_SECONDS in frontend/services/session.ts): change both together.
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=2),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=5),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': False,

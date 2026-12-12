@@ -149,8 +149,9 @@ tests/                    one module per area, built on common.testing
   `select_for_update(of=('self',))`, so a double callback can never register twice or release a discount twice.
   `status` is the source of truth; `paid` mirrors it for Metabase. Discount uses are claimed with a conditional
   `UPDATE`, never read-modify-write.
-- **Auth:** JWT bearer tokens, with a 2h access token and a rotating 5-day refresh token. The frontend's
-  `proxy.ts` depends on these lifetimes and on `/api/sign-in/refresh/`. Emails are compared case-insensitively
+- **Auth:** JWT bearer tokens, with a 2h access token and a rotating 30-day refresh token, so a participant who
+  visits at least once a month stays signed in. The frontend's `proxy.ts` depends on these lifetimes (its session
+  cookie lasts as long as the refresh token) and on `/api/sign-in/refresh/`. Emails are compared case-insensitively
   (legacy accounts share addresses in different cases). Reset links carry Django's signed
   `default_token_generator` token (nothing stored, expires after `PASSWORD_RESET_TIMEOUT`, dies once the password
   changes) and revoke the account's refresh tokens. New passwords go through `AUTH_PASSWORD_VALIDATORS`.
