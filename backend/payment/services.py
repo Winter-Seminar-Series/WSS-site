@@ -260,10 +260,17 @@ def create_payment(
     referrer = resolve_referrer(referral_code, participant, plans, event_id)
     discount = claim_discount(discount_code, event_id) if _discountable(plans, addons) else None
 
-    payment = PaymentRequest.objects.create(participant=participant, discount=discount, referrer=referrer)
+    # What each item costs now, recorded so that later changes (payment.mode_changes) refund what was really paid.
+    allocation = pricing.allocate(plans, discount, addons)
+    payment = PaymentRequest.objects.create(
+        participant=participant, discount=discount, referrer=referrer, mode_paid=allocation.mode
+    )
     payment.plans.set(plans)
     PaymentRequestAddon.objects.bulk_create(
-        PaymentRequestAddon(payment=payment, addon=line.addon, quantity=line.quantity) for line in addons
+        PaymentRequestAddon(
+            payment=payment, addon=line.addon, quantity=line.quantity, paid=allocation.addons[line.addon.pk]
+        )
+        for line in addons
     )
     price = pricing.quote(plans, discount, addons)
 

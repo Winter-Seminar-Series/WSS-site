@@ -150,10 +150,10 @@ class PlanAddonInline(admin.TabularInline):
 
 @admin.register(ParticipationPlan)
 class ParticipationPlanAdmin(admin.ModelAdmin):
-    list_display = ('__str__', 'kind', 'price', 'is_open', 'capacity')
+    list_display = ('__str__', 'kind', 'price', 'is_open', 'capacity', 'allow_mode_upgrade', 'allow_mode_downgrade')
     list_select_related = ('event', 'workshop', 'mode_of_attendance')
-    list_editable = ('is_open', 'capacity')
-    list_filter = ('event', 'kind', 'is_open')
+    list_editable = ('is_open', 'capacity', 'allow_mode_upgrade', 'allow_mode_downgrade')
+    list_filter = ('event', 'kind', 'is_open', 'allow_mode_upgrade', 'allow_mode_downgrade')
     search_fields = ('workshop__name', 'mode_of_attendance__name')
     inlines = (PlanAddonInline,)
 

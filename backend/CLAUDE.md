@@ -66,6 +66,44 @@ stores the referrer on `PaymentRequest.referrer`; it never changes the price. It
 once the payer is registered in the edition (the first referrer keeps the credit). Unknown and own codes are a 400
 (`invalid_referral_code`, `self_referral`). The count is distinct payers of paid payments in the edition.
 
+Mode changes (`payment.ModeChange`, flow in `payment/mode_changes.py`): a registered participant can move their mode of
+attendance to another open mode plan of the edition (for example online ↔ in-person) until the edition starts (Tehran
+date, 403 `mode_change_closed` after that).
+- **Switches:** the plan being left decides. `ParticipationPlan.allow_mode_upgrade` (to a dearer plan) and
+  `allow_mode_downgrade` (to a cheaper or equal one) are both off until an organiser turns them on in the admin (403
+  `mode_change_disabled`).
+- **What was paid:** checkout records what the mode of attendance (`PaymentRequest.mode_paid`) and each add-on line
+  (`PaymentRequestAddon.paid`) cost, discount included. Splitting the discount follows `pricing.allocate`: a fixed amount
+  comes off the mode first, a percentage off every item alike. For orders that predate the snapshot, run
+  `python manage.py snapshot_payment_prices --event <id> [--dry-run]` once after deploying. It splits the amount the
+  payment service really charged, rescaling it if prices changed since, and it never overwrites a snapshot.
+- **Price:** the change costs `mode_price(new)` under the discount of the original payment, minus what was paid towards
+  the mode so far. So a price edited after payment changes nothing, a fixed-amount code never comes off twice, and the
+  discount is reused without spending a use.
+- **Free registrations:** one with a 100% or group code, or added by hand, pays the full difference.
+- **Refund cap:** a credit is capped at what was paid towards the mode so far, so a free registration gets nothing back.
+- **Frozen basis:** the pricing basis is set on the registration's first change.
+- **No re-upgrade:** a registration that has been downgraded can never be upgraded again (403
+  `upgrade_after_downgrade`). Otherwise down-and-back-up would keep what the cheaper plan came with, such as a
+  SpotPlayer licence, for free.
+- **Paid but deleted:** if an organiser deletes the registration while its upgrade is being paid, the change becomes
+  `review` (paid, needs an organiser) instead of failing.
+- **Add-ons:** the plan left behind decides what happens to its add-ons (`ParticipationPlan.addons_on_mode_change`):
+  `refund` (the default: they are removed and priced into the refund; a fixed-amount discount is attributed to the
+  mode only), `keep`, or `block` (400 `addons_block_mode_change`).
+- **Endpoints:** `POST /api/payment/mode-change/<event_id>/quote/ {plan}` prices the change.
+  `POST /api/payment/mode-change/<event_id>/` requests it, and `GET` on the same URL lists the participant's changes.
+- **Upgrade (money due):** it goes to the bank (`callback_url` is `PAYMENT_CALLBACK_URL/mode-change/<id>`). It applies
+  once `GET /api/payment/verify/mode-change/<id>/` sees the payment confirmed.
+- **Otherwise:** the change applies as soon as it is requested (the quote's `applies_immediately`). Asking the
+  participant to confirm is the frontend's job. When money comes back the request needs `refund_card_number`
+  (Luhn-checked), `refund_iban` (Sheba, mod-97-checked) and `refund_account_holder` (400 `refund_details_required`).
+- **Refunds:** they are paid by hand. Organisers mark them in the admin (Mode changes → "Mark refund as paid"), with
+  an optional bank reference. The API only ever returns the card's last four digits.
+- **Locking:** every write locks the registration (by primary key alone; see `mode_registration`), and an unsettled bank payment blocks a new change (409
+  `mode_change_pending`) until it settles. So a payment can never be lost to a later change.
+- **Grafana:** `payment_modechange` has a column grant in `monitoring/postgres/roles.sql` that hides the bank details.
+
 Streams (`skyroom.SkyroomEvent`) each point at exactly one `SubEvent` or `WorkshopSession` (a check constraint), and read
 their title, description, speakers and times from it, so editing the session updates the stream. Session times are
 Tehran wall-clock times (`EVENT_TIMEZONE`). The room can be joined from `start_tolerance` before the start until

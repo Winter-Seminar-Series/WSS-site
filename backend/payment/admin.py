@@ -4,6 +4,7 @@ import csv
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.admin import helpers
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
@@ -12,7 +13,15 @@ from django.urls import path
 
 from core.admin import ExportCSVMixin
 from core.models import Event
-from payment.models import PaymentDiscount, PaymentReminder, PaymentRequest, PaymentRequestAddon
+from payment.mode_changes import mark_refunded
+from payment.models import (
+    ModeChange,
+    ModeChangeAddonRefund,
+    PaymentDiscount,
+    PaymentReminder,
+    PaymentRequest,
+    PaymentRequestAddon,
+)
 from payment.reminders import prepare_reminders, send_in_background
 
 
@@ -103,7 +112,7 @@ class PaymentRequestAddonInline(admin.TabularInline):
     model = PaymentRequestAddon
     extra = 0
     can_delete = False
-    readonly_fields = ('addon', 'quantity')
+    readonly_fields = ('addon', 'quantity', 'paid')
 
     def has_add_permission(self, request, obj=None):
         return False
@@ -157,6 +166,7 @@ class PaymentRequestAdmin(ExportCSVMixin, admin.ModelAdmin):
     )
     # A <select> of every participant (each label reads its profile) cost ~6,400 queries per change page.
     raw_id_fields = ('participant', 'discount', 'referrer')
+    readonly_fields = ('mode_paid',)
     inlines = (PaymentRequestAddonInline,)
 
     def get_queryset(self, request):
@@ -301,3 +311,159 @@ class PaymentReminderAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+class RefundStateFilter(admin.SimpleListFilter):
+    title = 'refund'
+    parameter_name = 'refund'
+
+    def lookups(self, request, model_admin):
+        return (('owed', 'Owed, not paid yet'), ('paid', 'Paid'), ('none', 'Nothing to refund'))
+
+    def queryset(self, request, queryset):
+        owed = Q(status=ModeChange.Status.COMPLETED, refund_amount__gt=0)
+        if self.value() == 'owed':
+            return queryset.filter(owed, refunded_at__isnull=True)
+        if self.value() == 'paid':
+            return queryset.filter(refunded_at__isnull=False)
+        if self.value() == 'none':
+            return queryset.filter(refund_amount=0)
+        return queryset
+
+
+class ModeChangeAddonRefundInline(admin.TabularInline):
+    model = ModeChangeAddonRefund
+    extra = 0
+    can_delete = False
+    readonly_fields = ('addon', 'quantity', 'amount')
+    fields = readonly_fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+class MarkRefundedForm(forms.Form):
+    reference = forms.CharField(
+        max_length=100, required=False, help_text="The bank transfer's tracking number (optional)."
+    )
+
+
+@admin.register(ModeChange)
+class ModeChangeAdmin(admin.ModelAdmin):
+    """Mode-of-attendance changes. Everything about the change is a money record and read-only; organisers only
+    record that a refund was paid by hand (the action, or the refund fields of one change)."""
+
+    list_display = (
+        'participant',
+        'event',
+        'from_plan',
+        'to_plan',
+        'kind',
+        'status',
+        'amount_due',
+        'refund_amount',
+        'refund_state',
+        'created_at',
+    )
+    list_select_related = (
+        'participant__user',
+        'participant__info',
+        'event',
+        'from_plan__event',
+        'from_plan__mode_of_attendance',
+        'from_plan__workshop',
+        'to_plan__event',
+        'to_plan__mode_of_attendance',
+        'to_plan__workshop',
+    )
+    list_filter = ('event', 'kind', 'status', RefundStateFilter)
+    search_fields = (
+        'participant__user__email',
+        'participant__info__first_name',
+        'participant__info__last_name',
+        'order_id',
+        'refund_reference',
+    )
+    inlines = (ModeChangeAddonRefundInline,)
+    actions = ('mark_refund_paid',)
+    readonly_fields = (
+        'participant',
+        'participation',
+        'event',
+        'from_plan',
+        'to_plan',
+        'kind',
+        'status',
+        'original_payment',
+        'discount',
+        'original_mode_paid',
+        'mode_amount',
+        'amount_due',
+        'refund_amount',
+        'order_id',
+        'created_at',
+        'completed_at',
+        'refunded_at',
+        'refunded_by',
+    )
+    fieldsets = (
+        (None, {'fields': ('participant', 'participation', 'event', 'from_plan', 'to_plan', 'kind', 'status')}),
+        (
+            'Price (Rial)',
+            {'fields': ('original_payment', 'discount', 'original_mode_paid', 'mode_amount', 'amount_due', 'refund_amount')},
+        ),
+        ('Bank payment', {'fields': ('order_id', 'created_at', 'completed_at')}),
+        (
+            'Refund, paid by hand',
+            {
+                'fields': (
+                    'refund_card_number',
+                    'refund_iban',
+                    'refund_account_holder',
+                    'refund_reference',
+                    'refunded_at',
+                    'refunded_by',
+                ),
+                'description': 'Pay the refund amount to this card or IBAN, then use the "Mark refund as paid" action.',
+            },
+        ),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description='Refund')
+    def refund_state(self, obj):
+        if obj.refunded_at:
+            return 'Paid'
+        return 'Owed' if obj.refund_pending else '—'
+
+    @admin.action(description='Mark refund as paid (by hand)', permissions=['change'])
+    def mark_refund_paid(self, request, queryset):
+        if 'apply' in request.POST:
+            form = MarkRefundedForm(request.POST)
+            if form.is_valid():
+                marked = mark_refunded(queryset, by=request.user, reference=form.cleaned_data['reference'])
+                skipped = queryset.count() - marked
+                summary = f'Marked {marked} refund(s) as paid.'
+                if skipped:
+                    summary += f' Skipped {skipped} that owe nothing or were already marked.'
+                self.message_user(request, summary, messages.SUCCESS if marked else messages.WARNING)
+                return None
+        else:
+            form = MarkRefundedForm()
+        return render(
+            request,
+            'mode_change_mark_refunded.html',
+            {
+                **self.admin_site.each_context(request),
+                'title': 'Mark refunds as paid',
+                'changes': queryset,
+                'form': form,
+                'opts': self.model._meta,
+                'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
+            },
+        )

@@ -1,8 +1,9 @@
 from rest_framework import serializers
 
 from participant.models import ParticipationPlan, PlanAddon
-from payment.models import GroupPaymentRequest, PaymentRequest
+from payment.models import GroupPaymentRequest, ModeChange, ModeChangeAddonRefund, PaymentRequest
 from payment.pricing import OrderLine
+from payment.validators import normalize_card_number, normalize_iban
 
 # A sanity bound on one line; the real limit is each add-on's `max_per_participant`.
 MAX_ADDON_QUANTITY = 100
@@ -64,3 +65,89 @@ class GroupPaymentStatusSerializer(serializers.ModelSerializer):
 
 def price_response(quote, **extra) -> dict:
     return {'total_price': quote.total, 'calculated_price': quote.payable, **extra}
+
+
+# --- Mode changes (frontend/types/payment.api.type.ts mirrors these) -----------------------------------------------
+
+
+class ModeChangeQuoteRequestSerializer(serializers.Serializer):
+    # Any mode plan: payment.mode_changes checks it belongs to the participant's edition and is open.
+    plan = serializers.PrimaryKeyRelatedField(queryset=open_plans())
+
+
+class ModeChangeRequestSerializer(ModeChangeQuoteRequestSerializer):
+    """The refund fields are required when money comes back, which payment.mode_changes checks: it knows the price."""
+
+    refund_card_number = serializers.CharField(required=False, allow_blank=True, default='', max_length=30)
+    refund_iban = serializers.CharField(required=False, allow_blank=True, default='', max_length=40)
+    refund_account_holder = serializers.CharField(required=False, allow_blank=True, default='', max_length=100)
+
+    def validate_refund_card_number(self, value: str) -> str:
+        return normalize_card_number(value) if value.strip() else ''
+
+    def validate_refund_iban(self, value: str) -> str:
+        return normalize_iban(value) if value.strip() else ''
+
+
+class AddonRefundLineSerializer(serializers.Serializer):
+    addon = serializers.IntegerField(source='purchase.addon_id')
+    quantity = serializers.IntegerField(source='purchase.quantity')
+    amount = serializers.IntegerField()
+
+
+class ModeChangeQuoteSerializer(serializers.Serializer):
+    """The confirmation dialog: what moves where, and the net amount to pay or to get back (Rial)."""
+
+    kind = serializers.CharField()
+    from_plan = serializers.IntegerField(source='from_plan.pk')
+    to_plan = serializers.IntegerField(source='to_plan.pk')
+    amount_due = serializers.IntegerField()
+    refund_amount = serializers.IntegerField()
+    addon_refunds = AddonRefundLineSerializer(many=True)
+    # Nothing to pay: the change is applied as soon as it is requested, so the frontend should ask first.
+    applies_immediately = serializers.SerializerMethodField()
+    requires_refund_details = serializers.SerializerMethodField()
+
+    def get_applies_immediately(self, quote) -> bool:
+        return quote.amount_due == 0
+
+    def get_requires_refund_details(self, quote) -> bool:
+        return quote.refund_amount > 0
+
+
+class ModeChangeAddonRefundSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ModeChangeAddonRefund
+        fields = ('addon', 'quantity', 'amount')
+
+
+class ModeChangeSerializer(serializers.ModelSerializer):
+    """A change as its participant sees it. The bank details are never sent back, only the card's last four digits."""
+
+    addon_refunds = ModeChangeAddonRefundSerializer(many=True, read_only=True)
+    refunded = serializers.SerializerMethodField()
+    refund_card_last4 = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ModeChange
+        fields = (
+            'id',
+            'kind',
+            'status',
+            'from_plan',
+            'to_plan',
+            'amount_due',
+            'refund_amount',
+            'addon_refunds',
+            'refunded',
+            'refunded_at',
+            'refund_card_last4',
+            'created_at',
+            'completed_at',
+        )
+
+    def get_refunded(self, change) -> bool:
+        return change.refunded_at is not None
+
+    def get_refund_card_last4(self, change) -> str:
+        return change.refund_card_number[-4:]

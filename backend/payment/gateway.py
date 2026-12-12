@@ -56,6 +56,15 @@ class PaymentGateway:
         data = self._request('POST', '/transaction', expected=201, json=payload)
         return Transaction(order_id=str(data['order_id']), redirect_url=data['redirect_url'])
 
+    def paid_amount(self, order_id: str) -> int:
+        """The Rial the payer was charged for this order, as the payment service recorded it."""
+        data = self._request('GET', '/transaction', expected=200, params={'order_id': order_id})
+        try:
+            return int(data['to_pay_amount'])
+        except (KeyError, TypeError, ValueError):
+            logger.error('Payment service returned no amount for order %s', order_id)
+            raise UpstreamError()
+
     def status(self, order_id: str) -> TransactionStatus:
         """The payment's state; the service verifies it with the bank first if it is still pending."""
         data = self._request('GET', '/transaction', expected=200, params={'order_id': order_id})

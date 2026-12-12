@@ -9,4 +9,7 @@ urlpatterns = [
     path('price/group/', views.GroupPriceView.as_view(), name='group-payment-price'),
     path('create/group/', views.CreateGroupPaymentView.as_view(), name='group-payment-create'),
     path('verify/group/<int:pk>/', views.VerifyGroupPaymentView.as_view(), name='group-payment-verify'),
+    path('mode-change/<int:event_id>/', views.ModeChangeView.as_view(), name='mode-change'),
+    path('mode-change/<int:event_id>/quote/', views.ModeChangeQuoteView.as_view(), name='mode-change-quote'),
+    path('verify/mode-change/<int:pk>/', views.VerifyModeChangeView.as_view(), name='mode-change-verify'),
 ]

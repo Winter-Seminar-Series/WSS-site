@@ -1,0 +1,27 @@
+{% extends 'admin/base_site.html' %}
+
+{% block content %}
+    <p>Only applied changes that still owe a refund are marked; the others are skipped.</p>
+    <ul>
+        {% for change in changes %}
+            <li>
+                {{ change.participant }}: {{ change.refund_amount }} Rial
+                {% if change.refund_pending %}
+                    to {{ change.refund_account_holder }} (card {{ change.refund_card_number }}, IBAN {{ change.refund_iban }})
+                {% else %}
+                    (nothing owed or already marked, skipped)
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% for change in changes %}
+            <input type="hidden" name="{{ action_checkbox_name }}" value="{{ change.pk }}">
+        {% endfor %}
+        <input type="hidden" name="action" value="mark_refund_paid">
+        <input type="hidden" name="apply" value="1">
+        <button type="submit">Mark as paid</button>
+    </form>
+{% endblock %}

@@ -92,6 +92,38 @@ class ParticipationPlan(models.Model):
         help_text='Maximum number of registrations; empty for no limit. Checked at checkout.',
     )
 
+    # Mode of attendance only: whether participants registered for this plan may change it themselves
+    # (payment.mode_changes). An upgrade moves to a dearer plan, a downgrade to a cheaper or equal one. Both are off
+    # until an organiser turns them on.
+    allow_mode_upgrade = models.BooleanField(
+        default=False,
+        help_text='Mode of attendance only: participants registered for this plan can upgrade to a dearer open mode '
+        'of attendance of the edition, paying the difference.',
+    )
+    allow_mode_downgrade = models.BooleanField(
+        default=False,
+        help_text='Mode of attendance only: participants registered for this plan can downgrade to a cheaper open mode '
+        'of attendance of the edition; the organisers refund the difference by hand.',
+    )
+
+    # What happens to this plan's add-ons when a participant changes their mode of attendance away from it
+    # (payment.mode_changes).
+    ADDONS_REFUND = 'refund'
+    ADDONS_KEEP = 'keep'
+    ADDONS_BLOCK = 'block'
+    ADDONS_ON_MODE_CHANGE_CHOICES = (
+        (ADDONS_REFUND, 'Refund them: they are removed and their price is added to the refund'),
+        (ADDONS_KEEP, 'Keep them, without a refund'),
+        (ADDONS_BLOCK, 'Block the change: holders of an add-on must ask the organisers'),
+    )
+    addons_on_mode_change = models.CharField(
+        max_length=10,
+        choices=ADDONS_ON_MODE_CHANGE_CHOICES,
+        default=ADDONS_REFUND,
+        help_text="Mode of attendance only: what happens to this plan's add-ons when a participant leaves it for "
+        'another mode of attendance.',
+    )
+
     def __str__(self):
         return f'{self.event} - {self.workshop if self.kind == self.KIND_WORKSHOP else self.mode_of_attendance}'
 
