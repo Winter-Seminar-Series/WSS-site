@@ -15,20 +15,27 @@ must rank well. Every change has to keep both.
 This is the public website and participant dashboard of the **Winter Seminar Series**. The site is English
 and LTR, light theme, using Raleway from `public/fonts`.
 
-| Area           | Routes                                                                                 | Rendering                                                     |
-| -------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Landing        | `/` (and `/8th`, … for archived editions, see Editions)                                | ISR (900s), generated on first request                        |
-| Programs       | `/seminars`, `/round-tables`, `/lab-talks`, `/workshops` and their `/[id]` pages       | ISR; `[id]` pages use `generateStaticParams = noStaticParams` |
-| Info           | `/about`, `/advisors`, `/timeline`, `/poster-session`, `/lab-lounge`, `/referral`      | static; `/timeline` is ISR (built from the sessions)          |
-| Auth           | `/login`, `/signup`, `/reset-password`, `/reset-password/[token]`                      | dynamic, `noindex`                                            |
-| Dashboard      | `/dashboard/{profile,register,referral,stream,certificates,videos,poster,cv,password}` | dynamic, `noindex`, behind `withAuth`                         |
-| Route handlers | `/callback/[id]`, `/files/[id]` (signed file redirect), `/dashboard/cv/file`           | dynamic                                                       |
+| Area           | Routes                                                                                                     | Rendering                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Landing        | `/` (and `/8th`, … for archived editions, see Editions)                                                    | ISR (900s), generated on first request                        |
+| Programs       | `/seminars`, `/round-tables`, `/lab-talks`, `/workshops` and their `/[id]` pages                           | ISR; `[id]` pages use `generateStaticParams = noStaticParams` |
+| Info           | `/about`, `/advisors`, `/timeline`, `/poster-session`, `/lab-lounge`, `/referral`                          | static; `/timeline` is ISR (built from the sessions)          |
+| Auth           | `/login`, `/signup`, `/reset-password`, `/reset-password/[token]`                                          | dynamic, `noindex`                                            |
+| Dashboard      | `/dashboard/{profile,register,referral,stream,certificates,videos,poster,cv,password}`                     | dynamic, `noindex`, behind `withAuth`                         |
+| Route handlers | `/callback/[id]`, `/callback/mode-change/[id]`, `/files/[id]` (signed file redirect), `/dashboard/cv/file` | dynamic                                                       |
 
 Referral links are `/dashboard/register?ref=CODE` (`lib/referral.ts`). `proxy.ts` keeps the code in the httpOnly
 `wss-ref` cookie for 30 days, because it has to survive the login redirect, sign-up and the profile form; the
 registration page pre-fills it. The Referral tab (`/dashboard/referral`) shows the participant's code, a share link,
 how many people used it and their place on the reward curve. The public `/referral` page explains the ambassador
 rewards; the rates are `AMBASSADOR_RATES` in `lib/referral.ts`.
+
+Mode changes (in person ↔ online) live under the participant's paid mode on `/dashboard/register`. The page prices
+each other mode server-side (`api/mode-change.api.ts`, one rate-limited quote per mode) and lists only the modes the API
+allows, with a reason for the ones it refuses (full, add-ons held, needs support). The dialog (`ui/Dialog`, a native
+`<dialog>`) takes the bank details for a refund (checked in `lib/bank.ts` like the API checks them) and an explicit
+acknowledgement for a downgrade. Upgrades go to the bank and come back through `/callback/mode-change/[id]`; every
+outcome lands on the registration page as `?modeChange=` (`lib/mode-change.ts`), which shows one notice.
 
 CVs are per edition: the CV tab reads and writes `CURRENT_EDITION.eventId` only, so launching a new edition starts
 everyone with no CV. `/dashboard/cv/file` redirects to a freshly signed URL because the API's link expires.

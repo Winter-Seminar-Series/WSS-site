@@ -3,6 +3,7 @@
 import { Check, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { updateNationalCodeAction } from '@/actions/profile.actions';
 import type { AddonLine } from '@/api/payment.api';
@@ -32,6 +33,10 @@ interface Props {
   isProfileComplete: boolean;
   /** From a referral link (`?ref=`), already normalised; '' when there is none. */
   initialReferralCode: string;
+  /** Under the participant's paid mode: the other modes they can move to, and the changes they made. */
+  modeChange?: ReactNode;
+  /** Above everything: how the change the participant just made went. */
+  notice?: ReactNode;
 }
 
 const INITIAL_STATE: FormState = {};
@@ -44,6 +49,8 @@ export function RegisterForm({
   nationalCode,
   isProfileComplete,
   initialReferralCode,
+  modeChange,
+  notice,
 }: Props) {
   const paid = new Set(paidPlanIds);
   const lunchMode = modes.find((mode) => isLunchAddOn(mode.name));
@@ -108,6 +115,7 @@ export function RegisterForm({
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
+      {notice}
       {!isProfileComplete && (
         <Alert tone="warning">
           Please{' '}
@@ -189,6 +197,7 @@ export function RegisterForm({
             <span>{formatToman(lunchMode.price - selectedMode.price)}</span>
           </label>
         )}
+        {modeChange}
       </Panel>
 
       {needsNationalCode && (
