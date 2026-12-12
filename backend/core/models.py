@@ -37,12 +37,35 @@ class Event(models.Model):
 
     class Meta:
         unique_together = ['name', 'order']
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    models.Q(poster_voting_opens_at__isnull=True, poster_voting_closes_at__isnull=True)
+                    # Spelled out: with one side NULL the comparison is NULL, which a CHECK would let through.
+                    | models.Q(
+                        poster_voting_opens_at__isnull=False,
+                        poster_voting_closes_at__isnull=False,
+                        poster_voting_opens_at__lt=models.F('poster_voting_closes_at'),
+                    )
+                ),
+                name='poster_voting_window_complete_and_ordered',
+                violation_error_message='Set both poster-voting times, with the opening before the closing, or neither.',
+            ),
+        ]
 
     name = models.TextField(max_length=50)
     order = models.IntegerField(default=1)
     description = models.TextField(max_length=5000, blank=True)
     starting_date = models.DateField()
     ending_date = models.DateField()
+    # Visitors' choice voting (core.PosterVote) is open from `opens_at` (inclusive) to `closes_at` (exclusive), and its
+    # ranking is published at `closes_at`. Without a window the edition has no voting.
+    poster_voting_opens_at = models.DateTimeField(
+        null=True, blank=True, help_text='Tehran time. When registered participants can start voting for posters.'
+    )
+    poster_voting_closes_at = models.DateTimeField(
+        null=True, blank=True, help_text='Tehran time. When voting ends and the poster ranking is published.'
+    )
 
     def __str__(self) -> str:
         return f'{ordinal(self.order)} {self.name}'
@@ -206,14 +229,57 @@ class PosterSessionImage(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     event = models.ForeignKey(Event, on_delete=models.PROTECT)
     image = models.FileField(upload_to=UniqueUploadPath('poster-images'))
+    # Set by the organisers in the admin. Only accepted posters are shown to visitors, can be voted for and are ranked.
+    is_accepted = models.BooleanField(default=False)
+    # The judges' place for this poster, decided offline and entered by the organisers in the admin. Empty for every
+    # poster the judges did not place.
+    judge_rank = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        choices=[(1, '1st'), (2, '2nd'), (3, '3rd')],
+        help_text="The judges' place (1st to 3rd). Only an accepted poster can be placed; each place goes to one poster.",
+    )
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=('user', 'event'), name='unique_poster_submission_per_user_event'),
+            models.UniqueConstraint(
+                fields=('event', 'judge_rank'),
+                condition=models.Q(judge_rank__isnull=False),
+                name='unique_poster_judge_rank_per_event',
+                violation_error_message="Another poster of this edition already has this judges' place.",
+            ),
+            models.CheckConstraint(
+                check=models.Q(judge_rank__isnull=True) | models.Q(judge_rank__in=(1, 2, 3), is_accepted=True),
+                name='poster_judge_rank_accepted_1_to_3',
+                violation_error_message="Only an accepted poster can get a judges' place, from 1st to 3rd.",
+            ),
         ]
 
     def __str__(self):
         return f"Poster Image of {self.user.username} - {self.event}"
+
+
+class PosterVote(models.Model):
+    """A visitor's vote for the best poster of an edition: one per visitor and edition, changeable while voting is
+    open. `event` repeats `poster.event` so the database can enforce the one-vote rule (core.services keeps the two
+    equal)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='poster_votes')
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name='poster_votes')
+    # A withdrawn poster takes its votes with it.
+    poster = models.ForeignKey(PosterSessionImage, on_delete=models.CASCADE, related_name='votes')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('user', 'event'), name='unique_poster_vote_per_user_event'),
+        ]
+        indexes = [models.Index(fields=('event', 'poster'), name='core_postervote_event_poster')]
+
+    def __str__(self):
+        return f'Vote of {self.user.username} for poster {self.poster_id} - {self.event}'
 
 
 class LabLoungeBrochure(models.Model):

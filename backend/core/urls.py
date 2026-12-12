@@ -25,6 +25,9 @@ urlpatterns = [
         name='edition-poster-session-image-create',
     ),
     path('poster-session/<int:event_id>/', views.PosterSessionListView.as_view(), name='poster-sessions'),
+    path('poster-session/<int:event_id>/posters/', views.AcceptedPosterListView.as_view(), name='accepted-posters'),
+    path('poster-session/<int:event_id>/vote/', views.PosterVoteView.as_view(), name='poster-vote'),
+    path('poster-session/<int:event_id>/ranking/', views.PosterRankingView.as_view(), name='poster-ranking'),
     path('lab-lounge/<int:event_id>/brochure/', views.LabLoungeBrochureView.as_view(), name='lab-lounge-brochure'),
     path(
         'lab-lounge/<int:event_id>/brochure/create/',

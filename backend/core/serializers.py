@@ -124,6 +124,66 @@ class PosterSessionImageSerializer(serializers.ModelSerializer):
         return validate_pdf(file, max_size=self.MAX_SIZE, label='poster')
 
 
+def author_name(poster: PosterSessionImage) -> str:
+    # Querysets load `user__participant__info`. An account without a participant or a profile has no name to show.
+    participant = getattr(poster.user, 'participant', None)
+    info = participant.info if participant else None
+    return f'{info.first_name} {info.last_name}'.strip() if info else ''
+
+
+class PosterSerializer(serializers.ModelSerializer):
+    """An accepted poster as visitors see it before voting. `image` is a signed, expiring URL."""
+
+    author_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PosterSessionImage
+        fields = ('id', 'author_name', 'image')
+
+    def get_author_name(self, poster) -> str:
+        return author_name(poster)
+
+
+class RankedPosterSerializer(serializers.ModelSerializer):
+    """A poster placed by the visitors' votes. Public and cached by the frontend, so it carries no file URL (those are signed and expire)."""
+
+    author_name = serializers.SerializerMethodField()
+    rank = serializers.IntegerField()
+    vote_count = serializers.IntegerField()
+
+    class Meta:
+        model = PosterSessionImage
+        fields = ('id', 'rank', 'vote_count', 'author_name')
+
+    def get_author_name(self, poster) -> str:
+        return author_name(poster)
+
+
+class JudgeRankedPosterSerializer(serializers.ModelSerializer):
+    """A poster the judges placed. No file URL, for the same reason as `RankedPosterSerializer`."""
+
+    author_name = serializers.SerializerMethodField()
+    rank = serializers.IntegerField(source='judge_rank')
+
+    class Meta:
+        model = PosterSessionImage
+        fields = ('id', 'rank', 'author_name')
+
+    def get_author_name(self, poster) -> str:
+        return author_name(poster)
+
+
+class PosterRankingSerializer(serializers.Serializer):
+    judges = JudgeRankedPosterSerializer(many=True)
+    visitors = RankedPosterSerializer(many=True)
+
+
+class PosterVoteSerializer(serializers.Serializer):
+    # Checked against the edition's accepted posters by core.services.cast_poster_vote.
+    poster = serializers.IntegerField(source='poster_id', min_value=1)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+
 class LabLoungeBrochureSerializer(serializers.ModelSerializer):
     MAX_SIZE = 10 * 1024 * 1024
 

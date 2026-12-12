@@ -1,20 +1,44 @@
 from django.db.models import Prefetch, QuerySet
 from django.shortcuts import get_object_or_404
 from django.http import Http404
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from core.models import Event, LabLoungeBrochure, LabTalk, PosterSession, PosterSessionImage, RoundTable, Seminar, Speaker
+from core.models import (
+    Event,
+    LabLoungeBrochure,
+    LabTalk,
+    PosterSession,
+    PosterSessionImage,
+    RoundTable,
+    Seminar,
+    Speaker,
+)
 from core.serializers import (
     EventSerializer,
     LabLoungeBrochureSerializer,
+    PosterSerializer,
     PosterSessionImageSerializer,
+    PosterVoteSerializer,
+    PosterRankingSerializer,
     RoundTableSerializer,
     SingleSpeakerSessionSerializer,
     SpeakerSerializer,
     career_prefetch,
 )
-from core.services import create_lab_brochure, create_poster_submission, poster_submission_event
+from core.services import (
+    accepted_posters,
+    cast_poster_vote,
+    create_lab_brochure,
+    create_poster_submission,
+    ensure_registered,
+    get_poster_vote,
+    poster_ranking,
+    poster_submission_event,
+    withdraw_poster_vote,
+)
 
 # --- Public content (read by the frontend at build/ISR time; one query per list) -----------------------------------
 
@@ -109,6 +133,61 @@ class PosterSessionImageCreateView(generics.CreateAPIView):
             event=poster_submission_event(self.kwargs.get('event_id')),
             image=serializer.validated_data['image'],
         )
+
+
+# --- Visitors' choice: voting for the best posters -----------------------------------------------------------------
+
+
+class AcceptedPosterListView(generics.ListAPIView):
+    """The edition's accepted posters, for participants registered in it (403 `not_registered` otherwise)."""
+
+    serializer_class = PosterSerializer
+
+    def get_queryset(self) -> QuerySet[PosterSessionImage]:
+        event = get_object_or_404(Event, pk=self.kwargs['event_id'])
+        ensure_registered(self.request.user, event)
+        return accepted_posters(event)
+
+
+class PosterVoteView(APIView):
+    """The signed-in participant's vote in one edition. GET reads it (404 `poster_vote_not_found`), PUT `{poster}` casts
+    or changes it (201 or 200), DELETE withdraws it. Writes are only accepted inside the edition's voting window: 403
+    `poster_voting_not_open` before it (or without one) and `poster_voting_closed` after it; 403 `not_registered`
+    without a registration in the edition; 400 `invalid_poster` / `own_poster` on the poster.
+    """
+
+    def get(self, request, event_id: int):
+        vote = get_poster_vote(request.user, get_object_or_404(Event, pk=event_id))
+        return Response(PosterVoteSerializer(vote).data)
+
+    def put(self, request, event_id: int):
+        serializer = PosterVoteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        vote, created = cast_poster_vote(
+            user=request.user,
+            event=get_object_or_404(Event, pk=event_id),
+            poster_id=serializer.validated_data['poster_id'],
+        )
+        return Response(
+            PosterVoteSerializer(vote).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        )
+
+    def delete(self, request, event_id: int):
+        withdraw_poster_vote(request.user, get_object_or_404(Event, pk=event_id))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PosterRankingView(generics.GenericAPIView):
+    """The edition's top posters: `{judges, visitors}`, each a list best first (the judges' top 3, and the visitors'
+    top 3 places, where ties share a place). Public from the moment voting closes (`poster_voting_closes_at`): 403
+    `poster_ranking_not_published` before that."""
+
+    permission_classes = [AllowAny]
+    serializer_class = PosterRankingSerializer
+
+    def get(self, request, event_id: int):
+        ranking = poster_ranking(get_object_or_404(Event, pk=event_id))
+        return Response(self.get_serializer(ranking).data)
 
 
 # --- The signed-in participant's Lab Lounge brochure ---------------------------------------------------------------

@@ -36,6 +36,23 @@ WSS 10. Migration `core/0020` assigns the 39 legacy submissions to WSS 10 withou
 rollback once submissions from another edition exist. Deploy the backend and run migrations before deploying
 the frontend that uses the event-scoped URLs.
 
+Visitors' choice (`core.PosterVote`): organisers accept submissions in the admin (`is_accepted`, default false, so
+every existing submission starts unaccepted). Participants registered in the edition see the accepted posters at
+`GET /api/poster-session/<event_id>/posters/` and cast one vote each at `/api/poster-session/<event_id>/vote/`: GET it,
+PUT `{poster}` to cast or change it, or DELETE to withdraw it. Voting is open only inside the edition's window,
+`Event.poster_voting_opens_at` (inclusive) to `poster_voting_closes_at` (exclusive). The organisers set both in the
+admin in Tehran time, and the site's `TIME_ZONE` stays UTC. Both are empty or both are set, opening first (a check
+constraint), and an edition without a window has no voting. `/api/event/` exposes both times. The errors are 403
+`poster_voting_not_open` / `poster_voting_closed` / `not_registered` and 400 `invalid_poster` / `own_poster`.
+Only a paid registration (`Participation`) in that same edition counts: signing up alone, or a registration in another
+edition, is not enough. The judges rank posters offline, and the organisers enter the result as `judge_rank` (1–3) in the
+admin. The database allows each place to only one poster per edition, and only to an accepted poster.
+`GET /api/poster-session/<event_id>/ranking/` is public and returns `{judges, visitors}`. `judges` lists the placed
+posters (`id`, `rank`, `author_name`). `visitors` lists the vote winners' top 3 places, with `vote_count` added. In the
+visitors' ranking, ties share a place (1, 2, 2, 4), so a tie can list more than three posters. Both rankings are published
+the moment voting closes, so they can be announced at the ceremony (403 `poster_ranking_not_published` before). The response has no file URLs because it is cached.
+Un-accepting a poster removes it from both rankings, and deleting a poster deletes its votes. The admin shows live counts.
+
 CVs (`participant.CV`) are unique per user and event, and each edition collects its own: a CV is never carried
 over to the next edition. `/api/cv/<event_id>/` reads (GET), uploads or replaces (PUT, multipart `file`: a PDF of at
 most 5 MB) and withdraws (DELETE) the signed-in user's CV. Uploads close when the edition's `ending_date` is over in
