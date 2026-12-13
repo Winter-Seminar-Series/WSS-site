@@ -3,5 +3,5 @@ export const POSTER_SESSION_SLOT = {
   date: '2026-12-17',
   dateLabel: 'Thursday, December 17, 2026',
   persianDate: '26 Azar 1405',
-  hours: '14:00–15:30',
+  hours: '13:30–15:30',
 } as const;

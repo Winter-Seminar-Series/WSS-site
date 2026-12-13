@@ -178,9 +178,10 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
         kind: 'registration',
         venue: 'in-person',
       },
+      { date: '2026-12-17', start: '12:45', end: '13:30', title: 'Lunch', kind: 'break', venue: 'in-person' },
       {
         date: POSTER_SESSION_SLOT.date,
-        start: '14:00',
+        start: '13:30',
         end: '15:30',
         title: 'Poster session competition',
         kind: 'competition',
@@ -189,7 +190,7 @@ export const EDITIONS: readonly [Edition, ...Edition[]] = [
       },
       {
         date: POSTER_SESSION_SLOT.date,
-        start: '14:00',
+        start: '13:30',
         end: '15:30',
         title: 'Lab Lounge',
         kind: 'meetup',
