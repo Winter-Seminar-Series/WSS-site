@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from participant.models import ParticipationPlan, PlanAddon
-from payment.models import GroupPaymentRequest, ModeChange, ModeChangeAddonRefund, PaymentRequest
+from payment.models import ModeChange, ModeChangeAddonRefund, PaymentRequest
 from payment.pricing import OrderLine
 from payment.validators import normalize_card_number, normalize_iban
 
@@ -45,21 +45,9 @@ class OrderSerializer(serializers.Serializer):
         return [OrderLine(addon=addons[pk], quantity=quantity) for pk, quantity in quantities.items()]
 
 
-class GroupOrderSerializer(serializers.Serializer):
-    plan = serializers.PrimaryKeyRelatedField(queryset=open_plans())
-    participant_emails = serializers.ListField(child=serializers.EmailField(), allow_empty=False, max_length=50)
-    discount_code = serializers.CharField(required=False, allow_blank=True, max_length=50)
-
-
 class PaymentStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentRequest
-        fields = ('id', 'order_id', 'paid')
-
-
-class GroupPaymentStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = GroupPaymentRequest
         fields = ('id', 'order_id', 'paid')
 
 

@@ -9,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from common.testing import make_addon, make_event, make_mode_plan, make_participant, make_workshop_plan, register
-from payment.models import GroupPaymentRequest, PaymentReminder, PaymentRequest, PaymentRequestAddon, PaymentStatus
+from payment.models import PaymentReminder, PaymentRequest, PaymentRequestAddon, PaymentStatus
 from payment.reminders import deliver_reminders, prepare_reminders
 
 
@@ -132,16 +132,6 @@ class PrepareRemindersTests(TestCase):
     def test_a_registration_made_in_the_admin_counts_as_in_the_edition(self):
         make_payment(self.participant, [self.workshop], PaymentStatus.FAILED)
         register(self.participant, self.online)
-
-        self.assertEqual(self.send().registered, 1)
-        self.assertEqual(mail.outbox, [])
-
-    def test_a_paid_group_payment_counts_as_in_the_edition(self):
-        make_payment(self.participant, [self.online], PaymentStatus.FAILED)
-        group = GroupPaymentRequest.objects.create(
-            participant=self.participant, plan=self.online, participant_numbers=3
-        )
-        group.set_status(PaymentStatus.PAID)
 
         self.assertEqual(self.send().registered, 1)
         self.assertEqual(mail.outbox, [])

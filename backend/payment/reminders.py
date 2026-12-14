@@ -12,8 +12,8 @@ two emails: someone nudged after signing up is not sent a payment reminder an ho
 Who gets a payment reminder (`prepare_reminders`):
 - at most one email per person per run, however many of their payments are selected. A person is an email address:
   legacy accounts share addresses, and all of them count as the same person;
-- never someone already in the edition: registered for any of its plans, or with any paid payment for it (single or
-  group), on any of their accounts. Three failed payments followed by a paid one means no reminder;
+- never someone already in the edition: registered for any of its plans, or with any paid payment for it, on any of
+  their accounts. Three failed payments followed by a paid one means no reminder;
 - only about what they can still buy: plans and add-ons that are open and not full. When nothing is left, no email;
 - not about a pending payment younger than `IN_FLIGHT`: its payer may still be on the bank's page;
 - at most `settings.PAYMENT_REMINDER_MAX` times per edition. The counter is kept on the person's oldest account and
@@ -23,7 +23,7 @@ Who gets a payment reminder (`prepare_reminders`):
 
 Who gets a sign-up reminder (`prepare_signup_reminders`), about the current edition (the newest event):
 - someone who signed up within `settings.SIGNUP_REMINDER_DAYS`;
-- who has no payment for the edition at all (pending, failed or paid, single or group) and is not registered in it;
+- who has no payment for the edition at all (pending, failed or paid) and is not registered in it;
 - while registration is open: at least one of its plans is open and not full;
 - with the same per-person limit and wait as above, and at most one email per person per run.
 
@@ -48,7 +48,7 @@ from django.utils import timezone
 
 from core.models import Event
 from participant.models import Participant, Participation, ParticipationPlan
-from payment.models import GroupPaymentRequest, PaymentReminder, PaymentRequest, PaymentStatus
+from payment.models import PaymentReminder, PaymentRequest, PaymentStatus
 
 logger = logging.getLogger(__name__)
 
@@ -259,11 +259,10 @@ def _started(emails: set[str], event: Event) -> set[str]:
     """Addresses with any payment (whatever its status) or registration for this edition, on any of their accounts."""
     in_event = Q(plans__event=event) | Q(addon_lines__addon__plan__event=event)
     payments = PaymentRequest.objects.annotate(email=Lower('participant__user__email')).filter(in_event)
-    groups = GroupPaymentRequest.objects.annotate(email=Lower('participant__user__email')).filter(plan__event=event)
     registrations = Participation.objects.annotate(email=Lower('participant__user__email')).filter(plan__event=event)
     return {
         email
-        for queryset in (payments, groups, registrations)
+        for queryset in (payments, registrations)
         for email in queryset.filter(email__in=emails).values_list('email', flat=True)
     }
 
@@ -303,12 +302,7 @@ def _registered(emails: set[str]) -> set[tuple[str, int]]:
         .filter(email__in=emails, status=PaymentStatus.PAID, addon_lines__isnull=False)
         .values_list('email', 'addon_lines__addon__plan__event_id')
     )
-    paid_groups = (
-        GroupPaymentRequest.objects.annotate(**by_email)
-        .filter(email__in=emails, status=PaymentStatus.PAID)
-        .values_list('email', 'plan__event_id')
-    )
-    return {*participations, *paid_plans, *paid_addons, *paid_groups}
+    return {*participations, *paid_plans, *paid_addons}
 
 
 def _oldest_accounts(emails: set[str]) -> dict[str, int]:

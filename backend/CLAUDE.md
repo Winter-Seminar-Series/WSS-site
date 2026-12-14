@@ -86,7 +86,7 @@ date, 403 `mode_change_closed` after that).
   - **Add-on with no snapshot:** refunds nothing.
   - **Add-ons by default:** kept (`addons_on_mode_change` defaults to `keep`); refunding them is opt-in per plan.
   - **Discount codes:** a used code cannot be deleted (`PROTECT`), so its payments are never lost.
-- **Free registrations:** one with a 100% or group code, or added by hand, pays the full difference.
+- **Free registrations:** one with a 100% code, or added by hand, pays the full difference.
 - **Refund cap:** a credit is capped at what was paid towards the mode so far, so a free registration gets nothing back.
 - **Frozen basis:** the pricing basis is set on the registration's first change.
 - **No re-upgrade:** a registration that has been downgraded can never be upgraded again (403

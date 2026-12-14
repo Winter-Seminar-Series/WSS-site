@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.contrib.postgres.fields import ArrayField
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -35,7 +34,7 @@ class PaymentStatus(models.TextChoices):
 
 class PaymentRecord(models.Model):
     """
-    State shared by single and group payments. `status` is the source of truth; `paid` mirrors it for the
+    State of a payment. `status` is the source of truth; `paid` mirrors it for the
     existing reports (Metabase) and is only written through `set_status`.
     """
 
@@ -90,35 +89,6 @@ class PaymentRequestAddon(models.Model):
 
     def __str__(self) -> str:
         return f'{self.addon} × {self.quantity}'
-
-
-class GroupPaymentRequest(PaymentRecord):
-    """One participant pays a mode of attendance for a group; everyone in it then gets a free registration code."""
-
-    plan = models.ForeignKey(ParticipationPlan, on_delete=models.CASCADE)
-    participant = models.ForeignKey(Participant, on_delete=models.CASCADE)
-    participant_numbers = models.IntegerField(default=1)
-    discount = models.ForeignKey(PaymentDiscount, on_delete=models.PROTECT, null=True, blank=True)
-    group_discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
-    participant_emails = ArrayField(models.EmailField(), blank=True, default=list)
-
-    def __str__(self) -> str:
-        return f'{self.participant} + {len(self.participant_emails)} - {self.timestamp}'
-
-    def save(self, *args, **kwargs):
-        self.group_discount_percentage = pricing.group_discount_percentage(self.participant_numbers)
-        super().save(*args, **kwargs)
-
-    @property
-    def all_participants(self) -> list[Participant]:
-        """The payer first, then everyone they paid for."""
-        others = Participant.objects.filter(user__email__in=self.participant_emails).select_related('user')
-        return [self.participant, *others]
-
-    def get_price(self) -> tuple[int, int]:
-        """(total, payable) in Rial."""
-        price = pricing.group_quote(self.plan, self.participant_numbers, self.discount)
-        return price.total, price.payable
 
 
 class PaymentReminder(models.Model):

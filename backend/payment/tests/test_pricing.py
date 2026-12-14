@@ -58,12 +58,3 @@ class QuoteTests(SimpleTestCase):
 
     def test_fractions_are_truncated(self):
         self.assertEqual(pricing.quote([plan(MODE, 999)], discount(percentage='33.33')).payable, 666)
-
-
-class GroupQuoteTests(SimpleTestCase):
-    def test_tiers(self):
-        self.assertEqual([pricing.group_discount_percentage(n) for n in (1, 2, 3, 4, 5, 9)], [0, 0, 15, 20, 25, 25])
-
-    def test_group_tier_then_code(self):
-        quote = pricing.group_quote(plan(MODE, 1000), 4, discount(percentage='10'))
-        self.assertEqual(quote, pricing.Quote(4000, 4 * 720))

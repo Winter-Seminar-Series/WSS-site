@@ -5,8 +5,8 @@ Price. It starts from what the participant really paid for their mode of attenda
 (`PaymentRequest.mode_paid`; `manage.py snapshot_payment_prices` fills in older orders), plus or minus their earlier
 changes. A change costs the new plan under the same discount minus that: `mode_price(new, discount) - paid`. So a code
 is reused without spending a use and a fixed amount is never taken off twice, and a price edited after payment cannot
-make anyone pay or get back the wrong amount. A registration that was free (a 100% code, a group code, or added by
-hand) has no discount to reuse and pays the full difference between the plans. A credit is never more than what was
+make anyone pay or get back the wrong amount. A registration that was free (a 100% code, or added by hand) has no
+discount to reuse and pays the full difference between the plans. A credit is never more than what was
 paid, so a free registration moving to a cheaper plan gets nothing back. The basis (original payment, discount, what it
 paid for the mode) is frozen on the registration's first change.
 

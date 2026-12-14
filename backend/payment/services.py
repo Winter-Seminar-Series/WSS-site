@@ -9,12 +9,9 @@ discount twice.
 """
 
 import logging
-import secrets
-import string
 from collections.abc import Sequence
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, F, Sum
 from rest_framework import serializers, status
@@ -24,7 +21,7 @@ from participant.models import AddonPurchase, Participant, ParticipantInfo, Part
 from participant.services import normalize_referral_code
 from payment import pricing
 from payment.gateway import PaymentGateway, TransactionStatus
-from payment.models import GroupPaymentRequest, PaymentDiscount, PaymentRequest, PaymentRequestAddon, PaymentStatus
+from payment.models import PaymentDiscount, PaymentRequest, PaymentRequestAddon, PaymentStatus
 from spotplayer.client import SpotPlayerClient
 
 logger = logging.getLogger(__name__)
@@ -323,7 +320,7 @@ def verify_payment(participant: Participant, payment_id: int) -> PaymentRequest:
     return payment
 
 
-def _fail(payment: PaymentRequest | GroupPaymentRequest) -> None:
+def _fail(payment: PaymentRequest) -> None:
     payment.set_status(PaymentStatus.FAILED)
     release_discount(payment.discount)
     logger.info('%s %s failed', type(payment).__name__, payment.pk)
@@ -388,126 +385,3 @@ def _issue_license(participant: Participant, courses):
     except APIException:
         logger.exception('Could not issue a SpotPlayer licence for participant %s', participant.pk)
         return None
-
-
-# --- Group checkout ------------------------------------------------------------------------------------------------
-
-
-def resolve_group(payer: Participant, emails: list[str]) -> list[Participant]:
-    """The payer plus the participants behind `emails`; every one of them must have an account."""
-    emails = list(dict.fromkeys(email.strip().lower() for email in emails))
-    if not emails:
-        raise _error('Add at least one other participant to pay for a group.', 'group_too_small')
-    others = list(Participant.objects.filter(user__email__in=emails).select_related('user'))
-    found = {participant.user.email.lower() for participant in others}
-    missing = [email for email in emails if email not in found]
-    if missing:
-        raise _error(f'No participant account for {", ".join(missing)}.', 'participant_not_found')
-    return [payer, *[participant for participant in others if participant.pk != payer.pk]]
-
-
-def validate_group_plan(plan: ParticipationPlan) -> int:
-    if plan.kind != ParticipationPlan.KIND_MODE:
-        raise _error('Group payment is only available for a mode of attendance.', 'group_workshop')
-    return validate_plans([plan])
-
-
-def quote_group(plan: ParticipationPlan, participants: list[Participant], discount_code: str | None) -> pricing.Quote:
-    event_id = validate_group_plan(plan)
-    return pricing.group_quote(plan, len(participants), find_discount(discount_code, event_id))
-
-
-@transaction.atomic
-def create_group_payment(
-    payer: Participant, plan: ParticipationPlan, participants: list[Participant], discount_code: str | None
-) -> str:
-    event_id = validate_group_plan(plan)
-    for participant in participants:
-        validate_for_participant(participant, [plan], event_id)
-    discount = claim_discount(discount_code, event_id)
-
-    payment = GroupPaymentRequest.objects.create(
-        plan=plan,
-        participant=payer,
-        participant_numbers=len(participants),
-        discount=discount,
-        participant_emails=[participant.user.email for participant in participants[1:]],
-    )
-    price = pricing.group_quote(plan, len(participants), discount)
-    if price.payable == 0:
-        fulfil_group_payment(payment)
-        return f'{settings.FRONTEND_ORIGIN}/dashboard/profile'
-
-    info = payer.info
-    transaction_ = PaymentGateway().create_transaction(
-        user_id=payer.pk,
-        amount=price.payable,
-        discount=price.discount,
-        goods=[f'{plan} × {len(participants)}'],
-        # Not /callback/<id>: that route verifies single payments. The frontend has no group checkout yet; this is
-        # where it should land when it gets one.
-        callback_url=f'{settings.PAYMENT_CALLBACK_URL}/group/{payment.pk}',
-        name=f'{info.first_name} {info.last_name}'.strip() if info else '',
-        phone=info.phone_number if info else '',
-        email=payer.user.email,
-    )
-    payment.order_id = transaction_.order_id
-    payment.save(update_fields=['order_id'])
-    return transaction_.redirect_url
-
-
-def verify_group_payment(payer: Participant, payment_id: int) -> GroupPaymentRequest:
-    with transaction.atomic():
-        try:
-            payment = (
-                GroupPaymentRequest.objects.select_for_update(of=('self',))
-                .select_related('discount', 'plan__event')
-                .get(pk=payment_id, participant=payer)
-            )
-        except GroupPaymentRequest.DoesNotExist:
-            raise NotFound('Payment not found.')
-
-        if payment.status != PaymentStatus.PENDING:
-            return payment
-        if not payment.order_id:
-            _fail(payment)
-            return payment
-
-        state = PaymentGateway().status(payment.order_id)
-        if state == TransactionStatus.SUCCESS:
-            fulfil_group_payment(payment)
-        elif state in (TransactionStatus.FAILED, TransactionStatus.TIMEOUT):
-            _fail(payment)
-        else:
-            raise PaymentPending()
-    return payment
-
-
-def fulfil_group_payment(payment: GroupPaymentRequest) -> None:
-    """Marks the payment paid and emails every member a single-use, 100% code for the plan's edition, which they
-    redeem through the normal checkout (so each registers with their own profile)."""
-    payment.set_status(PaymentStatus.PAID)
-    for participant in payment.all_participants:
-        code = _new_discount_code()
-        PaymentDiscount.objects.create(event_id=payment.plan.event_id, code=code, percentage=100, count=1)
-        transaction.on_commit(lambda email=participant.user.email, code=code: _send_group_code(email, code))
-
-
-def _new_discount_code() -> str:
-    alphabet = string.ascii_uppercase + string.digits
-    while True:
-        code = ''.join(secrets.choice(alphabet) for _ in range(10))
-        if not PaymentDiscount.objects.filter(code=code).exists():
-            return code
-
-
-def _send_group_code(email: str, code: str) -> None:
-    try:
-        send_mail(
-            'Your WSS registration code',
-            f'Someone registered you for the Winter Seminar Series. Use this code at checkout: {code}',
-            settings.SERVER_EMAIL,
-            [email],
-        )
-    except Exception:
-        logger.exception('Could not email a group registration code')

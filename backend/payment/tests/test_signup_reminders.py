@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from common.testing import make_event, make_mode_plan, make_participant, make_workshop_plan, register
 from participant.models import Participant
-from payment.models import GroupPaymentRequest, PaymentReminder, PaymentRequest, PaymentStatus
+from payment.models import PaymentReminder, PaymentRequest, PaymentStatus
 from payment.reminders import deliver_reminders, prepare_reminders, prepare_signup_reminders
 
 User = get_user_model()
@@ -81,12 +81,6 @@ class SignupRemindersTests(TestCase):
 
     def test_skips_someone_registered_in_the_edition(self):
         register(self.participant, self.online)
-
-        self.assertEqual(self.send().started_payment, 1)
-        self.assertEqual(mail.outbox, [])
-
-    def test_skips_someone_with_a_group_payment_for_the_edition(self):
-        GroupPaymentRequest.objects.create(participant=self.participant, plan=self.online, participant_numbers=3)
 
         self.assertEqual(self.send().started_payment, 1)
         self.assertEqual(mail.outbox, [])

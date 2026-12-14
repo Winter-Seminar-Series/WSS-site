@@ -8,8 +8,6 @@ from participant.services import get_participant
 from payment import mode_changes, services
 from payment.models import ModeChange
 from payment.serializers import (
-    GroupOrderSerializer,
-    GroupPaymentStatusSerializer,
     ModeChangeQuoteRequestSerializer,
     ModeChangeQuoteSerializer,
     ModeChangeRequestSerializer,
@@ -70,35 +68,6 @@ class VerifyPaymentView(APIView):
     def get(self, request, pk: int):
         payment = services.verify_payment(get_participant(request.user), pk)
         return Response(PaymentStatusSerializer(payment).data)
-
-
-class GroupPriceView(CheckoutView):
-    def post(self, request):
-        order = GroupOrderSerializer(data=request.data)
-        order.is_valid(raise_exception=True)
-        participants = services.resolve_group(get_participant(request.user), order.validated_data['participant_emails'])
-        quote = services.quote_group(
-            order.validated_data['plan'], participants, order.validated_data.get('discount_code')
-        )
-        return Response(price_response(quote))
-
-
-class CreateGroupPaymentView(CheckoutView):
-    def post(self, request):
-        order = GroupOrderSerializer(data=request.data)
-        order.is_valid(raise_exception=True)
-        payer = get_participant(request.user)
-        participants = services.resolve_group(payer, order.validated_data['participant_emails'])
-        redirect_url = services.create_group_payment(
-            payer, order.validated_data['plan'], participants, order.validated_data.get('discount_code')
-        )
-        return Response({'redirect_url': redirect_url}, status=201)
-
-
-class VerifyGroupPaymentView(APIView):
-    def get(self, request, pk: int):
-        payment = services.verify_group_payment(get_participant(request.user), pk)
-        return Response(GroupPaymentStatusSerializer(payment).data)
 
 
 # --- Changing the mode of attendance -------------------------------------------------------------------------------
