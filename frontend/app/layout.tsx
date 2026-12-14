@@ -42,7 +42,6 @@ export const metadata: Metadata = {
     'artificial intelligence',
     'conference Iran',
   ],
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
