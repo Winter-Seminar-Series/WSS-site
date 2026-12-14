@@ -1,7 +1,16 @@
 import { toIsoDateTime } from '@/lib/dates';
 import { editionHref } from '@/lib/editions';
 import type { Edition } from '@/lib/editions';
-import { CONTACT, SITE_DESCRIPTION, SITE_NAME, SITE_SHORT_NAME, SITE_URL, SOCIAL_LINKS, VENUE } from '@/lib/site';
+import {
+  CONTACT,
+  FOUNDED_YEAR,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_SHORT_NAME,
+  SITE_URL,
+  SOCIAL_LINKS,
+  VENUE,
+} from '@/lib/site';
 import { socialImagePath } from '@/lib/social-image';
 import type { Speaker, SubEvent, Workshop } from '@/types/event.type';
 
@@ -35,9 +44,26 @@ export const organizationJsonLd = {
   alternateName: SITE_SHORT_NAME,
   url: SITE_URL,
   logo: { '@type': 'ImageObject', url: `${SITE_URL}/og.png`, width: 428, height: 428 },
+  description: SITE_DESCRIPTION,
+  foundingDate: String(FOUNDED_YEAR),
   email: CONTACT.email,
+  address: place.address,
   sameAs: SOCIAL_LINKS.map((social) => social.href),
-  parentOrganization: { '@type': 'CollegeOrUniversity', name: VENUE.name, url: 'https://www.sharif.edu' },
+  // Who runs the series, as the footer says: the chapter, in the department, in the university. Answer engines quote
+  // this chain when asked who organises WSS.
+  parentOrganization: {
+    '@type': 'Organization',
+    name: "Students' Scientific Chapter of the Computer Engineering Department",
+    alternateName: 'SSC',
+    sameAs: ['https://t.me/ssc_public'],
+    parentOrganization: {
+      '@type': 'EducationalOrganization',
+      name: 'Department of Computer Engineering, Sharif University of Technology',
+      url: 'https://ce.sharif.edu',
+      parentOrganization: { '@type': 'CollegeOrUniversity', name: VENUE.name, url: 'https://www.sharif.edu' },
+    },
+  },
+  knowsAbout: ['Computer science', 'Computer engineering', 'Artificial intelligence', 'Theoretical computer science'],
 };
 
 /** Lets Google show "Winter Seminar Series" as the site name in results. */
