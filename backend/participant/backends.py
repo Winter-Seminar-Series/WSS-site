@@ -6,8 +6,8 @@ User = get_user_model()
 
 class EmailBackend(ModelBackend):
     """
-    Signs participants in by email, case-insensitively. Some legacy accounts share an address in different cases,
-    so every match is tried and the one whose password matches wins.
+    Signs participants in by email, case-insensitively. The database allows one account per address whatever its
+    case (participant migration 0014), so there is at most one candidate.
     """
 
     def authenticate(self, request, email=None, password=None, **kwargs):

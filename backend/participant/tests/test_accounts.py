@@ -3,6 +3,7 @@ import re
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
+from django.db import IntegrityError, transaction
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -51,12 +52,12 @@ class SignInTests(APITest):
         make_participant('ada@example.com')
         self.assertEqual(self.sign_in('ada@example.com', 'wrong-password').status_code, 401)
 
-    def test_legacy_accounts_sharing_an_email_sign_in_with_their_own_password(self):
-        make_participant('Ada@example.com', password='first-account-pass')
-        second = make_participant('ada@example.com', password='second-account-pass')
-        response = self.sign_in('ada@example.com', 'second-account-pass')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(str(RefreshToken(response.json()['refresh'])['user_id']), str(second.user_id))
+    def test_the_database_allows_one_account_per_email_whatever_its_case(self):
+        make_participant('Ada@example.com')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            make_participant('ada@example.com')
+        User.objects.create_user(username='admin-a', email='')
+        User.objects.create_user(username='admin-b', email='')  # Admin-only accounts without an email are exempt.
 
     def test_attempts_against_one_account_are_capped_across_addresses(self):
         make_participant('ada@example.com')

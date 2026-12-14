@@ -107,14 +107,6 @@ class SignupRemindersTests(TestCase):
 
         self.assertNotIn('workshop', mail.outbox[0].body.split('Choose your plan')[0].split('open for:')[1])
 
-    def test_one_email_per_address(self):
-        twin = make_participant('ADA@example.com')
-        joined_days_ago(twin, 1)
-
-        self.send()
-
-        self.assertEqual(len(mail.outbox), 1)
-
     def test_waits_between_reminders_and_stops_at_the_limit(self):
         self.send()
         self.assertEqual(self.send().too_soon, 1)

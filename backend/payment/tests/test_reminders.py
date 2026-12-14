@@ -145,23 +145,6 @@ class PrepareRemindersTests(TestCase):
 
         self.assertEqual(len(mail.outbox), 1)
 
-    def test_accounts_sharing_an_email_are_one_person(self):
-        twin = make_participant('ADA@example.com')
-        make_payment(self.participant, [self.online])
-        make_payment(twin, [self.workshop])
-
-        self.send()
-
-        self.assertEqual(len(mail.outbox), 1)
-
-    def test_a_paid_payment_on_another_account_with_the_same_email_counts(self):
-        twin = make_participant('Ada@Example.com')
-        make_payment(self.participant, [self.online], PaymentStatus.FAILED)
-        make_payment(twin, [self.online], PaymentStatus.PAID)
-
-        self.assertEqual(self.send().registered, 1)
-        self.assertEqual(mail.outbox, [])
-
     def test_skips_plans_that_are_closed(self):
         self.online.is_open = False
         self.online.save()
@@ -191,16 +174,6 @@ class PrepareRemindersTests(TestCase):
         self.assertNotIn('Online attendance', body)
         self.assertIn('Lunch', body)
         self.assertIn(self.workshop.workshop.name, body)
-
-    def test_accounts_sharing_an_email_share_the_limit(self):
-        twin = make_participant('ada@EXAMPLE.com')
-        make_payment(self.participant, [self.online], age=datetime.timedelta(hours=2))
-        make_payment(twin, [self.workshop])
-
-        for _ in range(4):
-            self.send()
-
-        self.assertEqual(len(mail.outbox), 2)
 
     def test_leaves_alone_someone_whose_payment_is_under_way(self):
         make_payment(self.participant, [self.online], PaymentStatus.FAILED, age=datetime.timedelta(days=1))

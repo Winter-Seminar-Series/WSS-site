@@ -152,8 +152,9 @@ tests/                    one module per area, built on common.testing
 - **Auth:** JWT bearer tokens, with a 2h access token and a rotating 30-day refresh token, so a participant who
   visits at least once a month stays signed in. The frontend's `proxy.ts` depends on these lifetimes (its session
   cookie lasts as long as the refresh token) and on `/api/sign-in/refresh/`. Signing out POSTs the refresh token
-  to `/api/sign-out/`, which blacklists it, so a copied session cookie cannot outlive the logout. Emails are compared case-insensitively
-  (legacy accounts share addresses in different cases). Reset links carry Django's signed
+  to `/api/sign-out/`, which blacklists it, so a copied session cookie cannot outlive the logout. Emails are compared case-insensitively,
+  and a unique index on `lower(email)` (migration `participant/0014`; admin accounts without an email are exempt)
+  allows one account per address. The legacy duplicates were merged on 2026-12-14. Reset links carry Django's signed
   `default_token_generator` token (nothing stored, expires after `PASSWORD_RESET_TIMEOUT`, dies once the password
   changes) and revoke the account's refresh tokens. New passwords go through `AUTH_PASSWORD_VALIDATORS`.
 - **Rate limits:** sign-in, sign-up, password reset/change, checkout and CV uploads set `throttle_scope` and use
