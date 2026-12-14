@@ -17,7 +17,7 @@ and LTR, light theme, using Raleway from `public/fonts`.
 
 | Area           | Routes                                                                                                     | Rendering                                                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Landing        | `/` (and `/8th`, … for archived editions, see Editions)                                                    | ISR (900s), generated on first request                        |
+| Landing        | `/` (and `/8th`, … for archived editions, see Editions)                                                    | ISR (60s), generated on first request                         |
 | Programs       | `/seminars`, `/round-tables`, `/lab-talks`, `/workshops` and their `/[id]` pages                           | ISR; `[id]` pages use `generateStaticParams = noStaticParams` |
 | Info           | `/about`, `/advisors`, `/timeline`, `/poster-session`, `/lab-lounge`, `/referral`                          | static; `/timeline` is ISR (built from the sessions)          |
 | Auth           | `/login`, `/signup`, `/reset-password`, `/reset-password/[token]`                                          | dynamic, `noindex`                                            |
@@ -130,9 +130,9 @@ proxy.ts                 # Next 16 proxy (formerly middleware): refreshes the ac
 `httpGet` / `httpPost` / `httpPut` / `httpPatch` wrap `fetch` against `API_BASE_URL`. The module is
 `server-only`.
 
-- **Temporarily off:** `PUBLIC_DATA_CACHE = false` makes public GETs `no-store`, so the eleven `[edition]` pages
-  that fetch are `force-dynamic` instead of `revalidate = 900`. To restore ISR, set it back to `true` and put the
-  `revalidate` lines back.
+- **Cache window:** `PUBLIC_REVALIDATE_SECONDS` is 60, and the eleven `[edition]` pages that fetch repeat it as
+  `export const revalidate = 60` (route config must be a literal). `PUBLIC_DATA_CACHE = false` would make public GETs
+  `no-store` and every one of those pages dynamic: don't.
 - **Public GETs** use `next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags }`. Authenticated calls
   (`{ auth: true }`) attach the session's bearer token and are `cache: 'no-store'`.
 - **Registration data** bypasses caching: attendance modes always use `{ cache: 'no-store' }`, and the registration
@@ -288,7 +288,7 @@ Read the vendored docs before any routing, caching or metadata work. Your traini
 version: `node_modules/next/dist/docs/01-app/`.
 
 - **Caching model:** this app uses the previous model. `cacheComponents` is **off**, and ISR uses
-  `export const revalidate = 900` plus `fetch` `next.revalidate`.
+  `export const revalidate = 60` plus `fetch` `next.revalidate`.
 - **`expireTime: 3600`** in `next.config.ts` caps stale-while-revalidate. It must stay above the largest
   `revalidate` in the app.
 - **`proxy.ts`** is Next 16's renamed middleware and runs on the Node runtime.
@@ -298,7 +298,7 @@ version: `node_modules/next/dist/docs/01-app/`.
 - **Builds never call the API**, and public pages are not prerendered either: every `generateStaticParams`
   returns nothing (`editionStaticParams()`, `noStaticParams`). A prerendered page would be an empty shell that
   the first visitor receives (stale-while-revalidate) and only the next one sees filled in. The first request
-  renders with real data, and ISR keeps the page for 900s from then on. `sitemap.xml` is `force-dynamic` for the
+  renders with real data, and ISR keeps the page for 60s from then on. `sitemap.xml` is `force-dynamic` for the
   same reason (its fetches are cached). Don't add build-time fetches to the API.
 
 ---
