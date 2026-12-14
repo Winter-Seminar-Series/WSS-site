@@ -110,5 +110,5 @@ async function editionEntries(edition: Edition): Promise<MetadataRoute.Sitemap> 
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const editions = await Promise.all(EDITIONS.map(editionEntries));
-  return [...editions.flat(), { url: `${SITE_URL}/signup`, changeFrequency: 'monthly', priority: 0.5 }];
+  return editions.flat();
 }
