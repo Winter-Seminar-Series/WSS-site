@@ -49,6 +49,13 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   timeZone: 'UTC',
 });
+const persianDateRangeFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
 const dateRangeFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'long',
@@ -88,6 +95,11 @@ export function formatShortDate(date: string): string {
 /** Calendar range with shared month/year shown once, e.g. `December 17–18, 2026`. */
 export function formatDateRange(start: string, end: string): string {
   return dateRangeFormatter.formatRange(calendarDate(start), calendarDate(end)).replace(/\s*–\s*/g, '–');
+}
+
+/** The same range in the Solar Hijri calendar with Persian digits, e.g. `۲۶ تا ۲۷ آذر ۱۴۰۵`. */
+export function formatPersianDateRange(start: string, end: string): string {
+  return persianDateRangeFormatter.formatRange(calendarDate(start), calendarDate(end));
 }
 
 /** `14:30:00` → `2:30 PM` */
