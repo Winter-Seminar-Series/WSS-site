@@ -46,11 +46,6 @@ GRANT SELECT (id, city, birth_date, gender, university, major, job, is_open_to_w
               introduction_method)
     ON participant_participantinfo TO grafana_reader;
 
-REVOKE ALL ON payment_grouppaymentrequest FROM grafana_reader;
-GRANT SELECT (id, participant_numbers, timestamp, paid, order_id, group_discount_percentage, discount_id,
-              participant_id, plan_id, status)
-    ON payment_grouppaymentrequest TO grafana_reader;
-
 REVOKE ALL ON spotplayer_spotplayerlicense FROM grafana_reader;
 GRANT SELECT (id) ON spotplayer_spotplayerlicense TO grafana_reader;
 

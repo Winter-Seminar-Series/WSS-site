@@ -1,7 +1,7 @@
 -- Cross-database bridge so the backend DB can read real payment amounts, for per-edition income in Grafana.
 -- The backend and payment databases live in the same Postgres instance but can't join across databases, so
 -- postgres_fdw exposes the payment `payments` table (money columns only, no user_id) inside the backend DB as
--- payment_remote.payments. A backend order (payment_paymentrequest / payment_grouppaymentrequest) joins to it on
+-- payment_remote.payments. A backend order (payment_paymentrequest) joins to it on
 -- order_id, and the order's plans give the edition.
 --
 --   docker exec -i wss-postgres psql -U postgres -d backend -v ON_ERROR_STOP=1 \

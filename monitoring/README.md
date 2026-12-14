@@ -37,7 +37,7 @@ are stored in Grafana's own database (the `grafana-data` volume) and are not in 
 - **`grafana_reader`** is used by the `WSS backend DB` and `WSS payment DB` datasources. Its sessions are read
   only, with a 30 s statement timeout and at most 10 connections. It has no access to sessions, JWT tables, the
   admin log or uploaded attachments. On `auth_user`, `participant_participantinfo`,
-  `payment_grouppaymentrequest`, `spotplayer_spotplayerlicense` and `staff_staff` it can read only the
+  `spotplayer_spotplayerlicense` and `staff_staff` it can read only the
   columns that identify nobody and hold no secret: no password hashes, emails, names, national codes, phone
   numbers or license keys.
 - **`wss_monitor`** is used by postgres-exporter. It has `pg_monitor`: server statistics, no table data.

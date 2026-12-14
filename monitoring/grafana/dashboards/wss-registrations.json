@@ -339,7 +339,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(to_pay_amount), 0) / 10 AS income\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(to_pay_amount), 0) / 10 AS income\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
         }
       ],
       "fieldConfig": {
@@ -515,7 +515,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT date_trunc('day', verified_at AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran' AS time, sum(to_pay_amount) / 10 AS income\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)\nGROUP BY 1\nORDER BY 1"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT date_trunc('day', verified_at AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran' AS time, sum(to_pay_amount) / 10 AS income\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)\nGROUP BY 1\nORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -1054,7 +1054,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n  UNION ALL\n  SELECT DISTINCT 'g'::text, g.id, g.discount_id, g.status, pl.event_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE g.discount_id IS NOT NULL\n    AND $__timeFilter(g.timestamp)\n)\nSELECT count(DISTINCT d.id)\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.status = 'paid' AND r.event_id = ${event}\nWHERE d.event_id = ${event}"
+          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n)\nSELECT count(DISTINCT d.id)\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.status = 'paid' AND r.event_id = ${event}\nWHERE d.event_id = ${event}"
         }
       ],
       "fieldConfig": {
@@ -1107,7 +1107,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n  UNION ALL\n  SELECT DISTINCT 'g'::text, g.id, g.discount_id, g.status, pl.event_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE g.discount_id IS NOT NULL\n    AND $__timeFilter(g.timestamp)\n)\nSELECT count(*)\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event} AND r.status = 'paid'"
+          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n)\nSELECT count(*)\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event} AND r.status = 'paid'"
         }
       ],
       "fieldConfig": {
@@ -1161,7 +1161,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n  UNION ALL\n  SELECT DISTINCT 'g'::text, g.id, g.discount_id, g.status, pl.event_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE g.discount_id IS NOT NULL\n    AND $__timeFilter(g.timestamp)\n)\nSELECT count(*)\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event} AND r.status = 'pending'"
+          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n)\nSELECT count(*)\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event} AND r.status = 'pending'"
         }
       ],
       "fieldConfig": {
@@ -1320,7 +1320,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n  UNION ALL\n  SELECT DISTINCT 'g'::text, g.id, g.discount_id, g.status, pl.event_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE g.discount_id IS NOT NULL\n    AND $__timeFilter(g.timestamp)\n)\nSELECT d.code, count(*) FILTER (WHERE r.status = 'paid') AS count\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event}\nGROUP BY d.code\nHAVING count(*) FILTER (WHERE r.status = 'paid') > 0\nORDER BY count DESC\nLIMIT 15"
+          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n)\nSELECT d.code, count(*) FILTER (WHERE r.status = 'paid') AS count\nFROM payment_paymentdiscount d\nJOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event}\nGROUP BY d.code\nHAVING count(*) FILTER (WHERE r.status = 'paid') > 0\nORDER BY count DESC\nLIMIT 15"
         }
       ],
       "fieldConfig": {
@@ -1366,7 +1366,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n  UNION ALL\n  SELECT DISTINCT 'g'::text, g.id, g.discount_id, g.status, pl.event_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE g.discount_id IS NOT NULL\n    AND $__timeFilter(g.timestamp)\n)\nSELECT d.code,\n  CASE WHEN d.amount > 0 THEN (d.amount / 10) || ' T' ELSE d.percentage || ' %' END AS value,\n  CASE WHEN d.count = -1 THEN '∞' ELSE d.count::text END AS uses_left,\n  count(*) FILTER (WHERE r.status = 'paid')    AS paid,\n  count(*) FILTER (WHERE r.status = 'pending') AS pending,\n  count(*) FILTER (WHERE r.status = 'failed')  AS failed\nFROM payment_paymentdiscount d\nLEFT JOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event}\nGROUP BY d.id\nORDER BY paid DESC, d.code"
+          "rawSql": "WITH r AS (\n  SELECT DISTINCT 's'::text AS src, pr.id AS req, pr.discount_id, pr.status, pl.event_id\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pr.discount_id IS NOT NULL\n    AND $__timeFilter(pr.timestamp)\n)\nSELECT d.code,\n  CASE WHEN d.amount > 0 THEN (d.amount / 10) || ' T' ELSE d.percentage || ' %' END AS value,\n  CASE WHEN d.count = -1 THEN '∞' ELSE d.count::text END AS uses_left,\n  count(*) FILTER (WHERE r.status = 'paid')    AS paid,\n  count(*) FILTER (WHERE r.status = 'pending') AS pending,\n  count(*) FILTER (WHERE r.status = 'failed')  AS failed\nFROM payment_paymentdiscount d\nLEFT JOIN r ON r.discount_id = d.id AND r.event_id = ${event}\nWHERE d.event_id = ${event}\nGROUP BY d.id\nORDER BY paid DESC, d.code"
         }
       ],
       "fieldConfig": {
@@ -1458,7 +1458,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(to_pay_amount), 0) / 10 AS income\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(to_pay_amount), 0) / 10 AS income\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
         }
       ],
       "fieldConfig": {
@@ -1511,7 +1511,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(discount), 0) / 10 AS discount\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(discount), 0) / 10 AS discount\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
         }
       ],
       "fieldConfig": {
@@ -1564,7 +1564,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(to_pay_amount + discount), 0) / 10 AS gross\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(sum(to_pay_amount + discount), 0) / 10 AS gross\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
         }
       ],
       "fieldConfig": {
@@ -1617,7 +1617,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT count(*)\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT count(*)\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
         }
       ],
       "fieldConfig": {
@@ -1670,7 +1670,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(round(avg(to_pay_amount)), 0) / 10 AS avg_order\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT coalesce(round(avg(to_pay_amount)), 0) / 10 AS avg_order\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)"
         }
       ],
       "fieldConfig": {
@@ -1723,7 +1723,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT round(100.0 * count(*) FILTER (WHERE payment_status = 3)\n  / nullif(count(*) FILTER (WHERE payment_status IN (1, 2, 3)), 0), 1) AS rate\nFROM inc\nWHERE $__timeFilter(created_at)"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT round(100.0 * count(*) FILTER (WHERE payment_status = 3)\n  / nullif(count(*) FILTER (WHERE payment_status IN (1, 2, 3)), 0), 1) AS rate\nFROM inc\nWHERE $__timeFilter(created_at)"
         }
       ],
       "fieldConfig": {
@@ -1776,7 +1776,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n  UNION\n  SELECT g.order_id\n  FROM payment_grouppaymentrequest g\n  JOIN participant_participationplan pl ON pl.id = g.plan_id\n  WHERE pl.event_id = ${event}\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT date_trunc('day', verified_at AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran' AS time,\n  sum(to_pay_amount) / 10 AS \"real income\",\n  sum(discount) / 10 AS \"discount given\"\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)\nGROUP BY 1\nORDER BY 1"
+          "rawSql": "WITH edition_orders AS (\n  SELECT pr.order_id AS oid\n  FROM payment_paymentrequest pr\n  JOIN payment_paymentrequest_plans prp ON prp.paymentrequest_id = pr.id\n  JOIN participant_participationplan pl ON pl.id = prp.participationplan_id\n  WHERE pl.event_id = ${event}\n  GROUP BY pr.order_id\n),\ninc AS (\n  SELECT p.*\n  FROM payment_remote.payments p\n  JOIN edition_orders o ON o.oid = p.order_id::text\n)\nSELECT date_trunc('day', verified_at AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran' AS time,\n  sum(to_pay_amount) / 10 AS \"real income\",\n  sum(discount) / 10 AS \"discount given\"\nFROM inc\nWHERE payment_status = 3 -- success\nAND $__timeFilter(verified_at)\nGROUP BY 1\nORDER BY 1"
         }
       ],
       "fieldConfig": {
