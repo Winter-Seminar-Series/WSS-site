@@ -6,8 +6,14 @@ import { deflateSync } from 'node:zlib';
  * `next/image`'s `blurDataURL`. Server-only: it uses `node:zlib`, so decode in `api/` and pass the URL down.
  */
 
-/** next/image scales and blurs the placeholder, so a few pixels per side already look smooth. */
-const SIZE = 16;
+/**
+ * next/image scales and blurs the placeholder, and a BlurHash holds only a few colour components, so 8 pixels per side
+ * look the same as 16 at a third of the bytes. Every placeholder is inlined in the HTML and again in the RSC payload
+ * (the home page carries about 300), so this size is most of the page's weight.
+ */
+const SIZE = 8;
+/** RGB, 3 bytes per pixel: `decode` always returns opaque pixels, so an alpha channel would only add bytes. */
+const CHANNELS = 3;
 const CACHE_LIMIT = 1000;
 
 const cache = new Map<string, string>();
@@ -38,10 +44,13 @@ function encodePng(rgba: Uint8ClampedArray): Buffer {
   header.writeUInt32BE(SIZE, 0);
   header.writeUInt32BE(SIZE, 4);
   header[8] = 8; // bit depth
-  header[9] = 6; // truecolor with alpha, which is what `decode` returns
-  const stride = SIZE * 4;
+  header[9] = 2; // truecolor, no alpha
+  const stride = SIZE * CHANNELS;
   const rows = Buffer.alloc((stride + 1) * SIZE); // each scanline starts with filter type 0
-  for (let y = 0; y < SIZE; y++) rows.set(rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  for (let pixel = 0; pixel < SIZE * SIZE; pixel++) {
+    const at = Math.floor(pixel / SIZE) * (stride + 1) + 1 + (pixel % SIZE) * CHANNELS;
+    rows.set(rgba.subarray(pixel * 4, pixel * 4 + CHANNELS), at);
+  }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     pngChunk('IHDR', header),
