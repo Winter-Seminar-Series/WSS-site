@@ -152,6 +152,7 @@ class SessionListTests(APITest):
 class PosterSubmissionTests(APITest):
     def setUp(self):
         super().setUp()
+        make_event()  # The unscoped URLs these tests use belong to WSS 10 (order 10).
         self.participant = make_participant()
 
     def pdf(self, size: int = 100):

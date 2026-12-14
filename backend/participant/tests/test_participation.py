@@ -90,7 +90,7 @@ class CertificateListTests(APITest):
     def setUp(self):
         super().setUp()
         self.participant = make_participant('ada@example.com')
-        self.old_event, self.new_event = make_event(), make_event()
+        self.old_event, self.new_event = make_event(order=9), make_event(order=10)
         self.old = ParticipationAttachment.objects.create(
             participation=register(self.participant, make_mode_plan(self.old_event)), attachment='participation/old.png'
         )
@@ -130,9 +130,10 @@ class CertificateListTests(APITest):
         self.authenticate(self.participant)
         with CaptureQueriesContext(connection) as before:
             self.client.get('/api/attachment/')
-        for _ in range(3):
+        for order in (11, 12, 13):
             ParticipationAttachment.objects.create(
-                participation=register(self.participant, make_mode_plan(make_event())), attachment='participation/x.png'
+                participation=register(self.participant, make_mode_plan(make_event(order))),
+                attachment='participation/x.png',
             )
         with self.assertNumQueries(len(before)):
             self.client.get('/api/attachment/')
