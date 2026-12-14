@@ -1,30 +1,20 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { getSubEvents } from '@/api/events.api';
+import { getEditionSessions } from '@/api/events.api';
 import { TimelineDay } from '@/app/[edition]/timeline/_components/TimelineDay';
 import { RegisterCta } from '@/components/countdown/RegisterCta';
 import { EmptyState } from '@/components/events/EventCard';
 import { PageBody, PageHero } from '@/components/layout/PageHero';
 import { formatEventDate } from '@/lib/dates';
 import { editionStaticParams, resolveEdition } from '@/lib/edition-route';
-import { hasPage } from '@/lib/editions';
-import type { EditionPage } from '@/lib/editions';
 import { editionPageMetadata } from '@/lib/metadata';
 import { buildTimeline, dayNumber } from '@/lib/timeline';
-import type { SubEventKind } from '@/types/event.type';
 
 // Temporarily dynamic while the data cache is off (PUBLIC_DATA_CACHE in services/http.ts); was `revalidate = 900`.
 export const dynamic = 'force-dynamic';
 
 export const generateStaticParams = editionStaticParams();
-
-/** The session kinds on the timeline, each fetched only where the edition has its page. */
-const KINDS: [SubEventKind, EditionPage][] = [
-  ['seminar', 'seminars'],
-  ['round-table', 'round-tables'],
-  ['lab-talk', 'lab-talks'],
-];
 
 export async function generateMetadata({ params }: PageProps<'/[edition]/timeline'>): Promise<Metadata> {
   const edition = await resolveEdition(params, 'timeline');
@@ -38,11 +28,7 @@ export async function generateMetadata({ params }: PageProps<'/[edition]/timelin
 
 export default async function TimelinePage({ params }: PageProps<'/[edition]/timeline'>) {
   const edition = await resolveEdition(params, 'timeline');
-  const sessions = (
-    await Promise.all(
-      KINDS.filter(([, page]) => hasPage(edition, page)).map(([kind]) => getSubEvents(edition.eventId, kind)),
-    )
-  ).flat();
+  const sessions = await getEditionSessions(edition);
   const days = buildTimeline(sessions, edition.agenda ?? [], edition.streamsInPerson).map((day) => ({
     ...day,
     number: dayNumber(edition.startDate, day.date),

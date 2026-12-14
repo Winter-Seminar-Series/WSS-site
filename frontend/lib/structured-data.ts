@@ -61,9 +61,30 @@ function locations(edition: Edition) {
   return [place, { '@type': 'VirtualLocation', url: editionUrl(edition) }];
 }
 
-/** Doors open at 09:00 and close at 18:00 Tehran time unless an edition says otherwise. */
-function editionStart(edition: Edition): string {
-  return edition.startsAt ?? `${edition.startDate}T09:00:00+03:30`;
+/**
+ * From the first scheduled item (registration included) to the last session. Before the schedule is out, and for
+ * archives with no agenda or sessions, doors open at 09:00 on the first day and close at 18:00 on the last.
+ */
+function editionSpan(edition: Edition, sessions: SubEvent[]): { startDate: string; endDate: string } {
+  const slots = [
+    ...sessions.map((session) => ({ date: session.date, start: session.startTime, end: session.endTime })),
+    ...(edition.agenda ?? []),
+  ].map((slot) => ({
+    start: toIsoDateTime(slot.date, clock(slot.start)),
+    end: toIsoDateTime(slot.date, clock(slot.end)),
+  }));
+  // Same date and offset everywhere, so the ISO strings sort chronologically.
+  const starts = slots.map((slot) => slot.start).sort();
+  const ends = slots.map((slot) => slot.end).sort();
+  return {
+    startDate: starts.at(0) ?? edition.startsAt ?? toIsoDateTime(edition.startDate, '09:00:00'),
+    endDate: ends.at(-1) ?? toIsoDateTime(edition.endDate, '18:00:00'),
+  };
+}
+
+/** `9:00`, `09:00` and `09:00:00` as `09:00:00`. */
+function clock(time: string): string {
+  return `${time.slice(0, 5).padStart(5, '0')}:00`;
 }
 
 function performer(speaker: Speaker) {
@@ -92,13 +113,13 @@ function eventBase(edition: Edition) {
   };
 }
 
-export function editionJsonLd(edition: Edition) {
+/** `sessions` are the edition's, from `getEditionSessions`: they set when it starts and ends. */
+export function editionJsonLd(edition: Edition, sessions: SubEvent[]) {
   return {
     ...eventBase(edition),
     name: edition.title,
     description: `${edition.tagline}. ${SITE_DESCRIPTION}`,
-    startDate: editionStart(edition),
-    endDate: `${edition.endDate}T18:00:00+03:30`,
+    ...editionSpan(edition, sessions),
     image: [`${SITE_URL}${socialImagePath(edition)}`],
     url: editionUrl(edition),
   };
