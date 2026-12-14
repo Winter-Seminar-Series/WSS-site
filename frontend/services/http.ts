@@ -20,8 +20,8 @@ export const PUBLIC_REVALIDATE_SECONDS = 900;
 const PUBLIC_DATA_CACHE = false;
 
 /**
- * The visitor's X-Forwarded-For, as nginx set it (it appends the client address, resolved from Cloudflare's
- * CF-Connecting-IP), forwarded unchanged: the API trusts exactly this one hop (NUM_PROXIES=1).
+ * The visitor's X-Forwarded-For, as nginx set it (it appends the client address, resolved from the CDN's
+ * X-Forwarded-For, see nginx.conf), forwarded unchanged: the API trusts exactly this one hop (NUM_PROXIES=1).
  */
 async function forwardedFor(): Promise<Record<string, string>> {
   try {

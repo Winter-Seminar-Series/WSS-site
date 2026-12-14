@@ -44,7 +44,7 @@ CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', [
 # The public site, for links in emails and redirects after a free checkout.
 FRONTEND_ORIGIN = os.getenv('FRONTEND_ORIGIN', 'https://wss-sharif.com').rstrip('/')
 
-# TLS ends at Cloudflare/nginx, which set X-Forwarded-Proto.
+# TLS ends at the CDN (ArvanCloud), and nginx passes X-Forwarded-Proto on.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
@@ -196,8 +196,8 @@ REST_FRAMEWORK = {
         else ('rest_framework.renderers.JSONRenderer',)
     ),
     'EXCEPTION_HANDLER': 'drf_standardized_errors.handler.exception_handler',
-    # Clients are told apart by the last X-Forwarded-For hop: nginx appends the visitor's address (Cloudflare's
-    # CF-Connecting-IP, see nginx.conf) and the frontend forwards that header unchanged. One trusted proxy hop.
+    # Clients are told apart by the last X-Forwarded-For hop: nginx appends the visitor's address (resolved
+    # from the CDN's X-Forwarded-For, see nginx.conf) and the frontend forwards that header unchanged. One trusted proxy hop.
     'NUM_PROXIES': int(os.getenv('NUM_PROXIES', '1')),
     # Only the endpoints worth attacking are limited (common/throttling.py); public content is not, because the
     # frontend's ISR fetches all come from one address.
