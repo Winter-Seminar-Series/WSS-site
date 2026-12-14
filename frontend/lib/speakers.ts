@@ -37,3 +37,11 @@ export function organizationInitials(name: string): string {
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('');
 }
+
+/**
+ * A placeholder for a speaker who cannot be named yet (the admin enters e.g. "Can't be announced"). Pages still show
+ * it, but it is not a person: page titles and structured data leave it out.
+ */
+export function isUndisclosed(speaker: { name: string }): boolean {
+  return /\b(can.?t|cannot) be announced\b|\b(to be announced|tba|tbd)\b/i.test(speaker.name);
+}
