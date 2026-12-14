@@ -17,8 +17,8 @@ import type { Workshop } from '@/types/event.type';
 import { Disclosure } from '@/ui/Disclosure';
 import { RichText } from '@/ui/RichText';
 
-// Temporarily dynamic while the data cache is off (PUBLIC_DATA_CACHE in services/http.ts); was `revalidate = 900`.
-export const dynamic = 'force-dynamic';
+// Seconds; keep equal to PUBLIC_REVALIDATE_SECONDS (services/http.ts). Route config must be a literal.
+export const revalidate = 60;
 
 function workshopSummary(workshop: Workshop): string {
   return summarize(workshop.descriptionHtml, `${workshop.name} — a workshop at the Winter Seminar Series.`);

@@ -10,14 +10,14 @@ import { getAccessToken } from '@/services/session';
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:8000';
 export const API_BASE_URL = `${API_ORIGIN}/api`;
 
-/** Public content changes a few times a day at most; 15 minutes keeps pages static without going stale for long. */
-export const PUBLIC_REVALIDATE_SECONDS = 900;
-
 /**
- * Temporarily off: public GETs skip Next's data cache and are fetched on every render. A `no-store` fetch makes
- * the route dynamic, so the public pages lose their ISR cache too until this is `true` again.
+ * Public pages and their data are cached for a minute: an admin's edit shows up within 60 seconds, and every other
+ * visitor gets a cached page instead of a fresh render and an API round trip. Pages repeat it as `revalidate = 60`.
  */
-const PUBLIC_DATA_CACHE = false;
+export const PUBLIC_REVALIDATE_SECONDS = 60;
+
+/** Off makes public GETs `no-store` and forces every public page to render per request; keep it on. */
+const PUBLIC_DATA_CACHE = true;
 
 /**
  * The visitor's X-Forwarded-For, as nginx set it (it appends the client address, resolved from Cloudflare's

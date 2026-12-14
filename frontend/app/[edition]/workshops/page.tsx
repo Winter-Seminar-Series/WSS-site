@@ -13,8 +13,8 @@ import { editionPageMetadata, emptySectionRobots } from '@/lib/metadata';
 import { editionBreadcrumbs } from '@/lib/structured-data';
 import { WORKSHOPS_SECTION } from '@/lib/sub-events';
 
-// Temporarily dynamic while the data cache is off (PUBLIC_DATA_CACHE in services/http.ts); was `revalidate = 900`.
-export const dynamic = 'force-dynamic';
+// Seconds; keep equal to PUBLIC_REVALIDATE_SECONDS (services/http.ts). Route config must be a literal.
+export const revalidate = 60;
 
 export const generateStaticParams = editionStaticParams();
 
