@@ -21,7 +21,7 @@ Prefer small, reviewable changes. Do not refactor things you were not asked to t
 Request flow in production:
 
 ```
-browser ─▶ Cloudflare ─▶ nginx ─▶ frontend:3000 ─(server-side fetch)─▶ backend:8000 ─▶ payment:8080 ─▶ gateway
+browser ─▶ ArvanCloud ─▶ nginx ─▶ frontend:3000 ─(server-side fetch)─▶ backend:8000 ─▶ payment:8080 ─▶ gateway
                               └▶ backend:8000 (api.wss-sharif.com)        │
                                                                           ├▶ postgres (DBs: backend, payment)
                                                                           └▶ redis (rate-limit counters)
