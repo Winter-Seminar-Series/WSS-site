@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { getEditionSessions } from '@/api/events.api';
 import { Hero } from '@/app/[edition]/_components/Hero';
 import { Highlights } from '@/app/[edition]/_components/Highlights';
 import { SpeakersSection } from '@/app/[edition]/_components/SpeakersSection';
@@ -32,10 +33,11 @@ export async function generateMetadata({ params }: PageProps<'/[edition]'>): Pro
 
 export default async function HomePage({ params }: PageProps<'/[edition]'>) {
   const edition = await resolveEdition(params);
+  const sessions = await getEditionSessions(edition);
 
   return (
     <>
-      <JsonLd data={editionJsonLd(edition)} />
+      <JsonLd data={editionJsonLd(edition, sessions)} />
       <Hero edition={edition} upcoming={isCurrentEdition(edition) && isUpcoming(edition)} />
       <Highlights edition={edition} />
       <Programs edition={edition} />

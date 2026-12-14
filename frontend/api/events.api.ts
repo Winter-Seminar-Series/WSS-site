@@ -1,5 +1,7 @@
 import { blurDataUrl } from '@/lib/blurhash';
 import { uniqueById } from '@/lib/collections';
+import { hasPage } from '@/lib/editions';
+import type { Edition, EditionPage } from '@/lib/editions';
 import { parseHttpUrl } from '@/lib/http-url';
 import { markdownToHtml } from '@/lib/markdown';
 import { splitDesignation, withCurrentOrganization } from '@/lib/speakers';
@@ -105,6 +107,19 @@ export async function getSubEvents(eventId: number, kind: SubEventKind): Promise
   }
   const response = await httpGet<SingleSpeakerSubEventResponse[]>(path, { tags: [EVENTS_TAG] });
   return Promise.all(response.map((item) => toSubEvent(kind, item.sub_event, item.speaker ? [item.speaker] : [])));
+}
+
+/** The session kinds that make up an edition's schedule, each fetched only where the edition has its page. */
+const SCHEDULE_KINDS: [SubEventKind, EditionPage][] = [
+  ['seminar', 'seminars'],
+  ['round-table', 'round-tables'],
+  ['lab-talk', 'lab-talks'],
+];
+
+/** Every session of an edition (the timeline, and the edition's start and end in structured data). */
+export async function getEditionSessions(edition: Edition): Promise<SubEvent[]> {
+  const kinds = SCHEDULE_KINDS.filter(([, page]) => hasPage(edition, page));
+  return (await Promise.all(kinds.map(([kind]) => getSubEvents(edition.eventId, kind)))).flat();
 }
 
 export async function getSubEvent(eventId: number, kind: SubEventKind, id: number): Promise<SubEvent | null> {
