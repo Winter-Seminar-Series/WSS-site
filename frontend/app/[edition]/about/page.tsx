@@ -5,9 +5,11 @@ import { RegisterCta } from '@/components/countdown/RegisterCta';
 import { Programs } from '@/components/landing/Programs';
 import { PageBody, PageHero } from '@/components/layout/PageHero';
 import { TeamSection } from '@/components/people/TeamSection';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { editionStaticParams, resolveEdition } from '@/lib/edition-route';
 import { editionPageMetadata } from '@/lib/metadata';
 import { FOUNDED_YEAR } from '@/lib/site';
+import { editionBreadcrumbs } from '@/lib/structured-data';
 import { SectionHeading } from '@/ui/SectionHeading';
 
 // Temporarily dynamic while the data cache is off (PUBLIC_DATA_CACHE in services/http.ts); was `revalidate = 900`.
@@ -33,6 +35,7 @@ export default async function AboutPage({ params }: PageProps<'/[edition]/about'
 
   return (
     <>
+      <JsonLd data={editionBreadcrumbs(edition, { title: 'About Us', path: '/about' })} />
       <PageHero
         image={edition.heroImage}
         context={`Since ${FOUNDED_YEAR}`}

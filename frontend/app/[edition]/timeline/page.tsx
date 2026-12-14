@@ -6,9 +6,11 @@ import { TimelineDay } from '@/app/[edition]/timeline/_components/TimelineDay';
 import { RegisterCta } from '@/components/countdown/RegisterCta';
 import { EmptyState } from '@/components/events/EventCard';
 import { PageBody, PageHero } from '@/components/layout/PageHero';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { formatEventDate } from '@/lib/dates';
 import { editionStaticParams, resolveEdition } from '@/lib/edition-route';
 import { editionPageMetadata } from '@/lib/metadata';
+import { editionBreadcrumbs, editionScheduleJsonLd } from '@/lib/structured-data';
 import { buildTimeline, dayNumber } from '@/lib/timeline';
 
 // Temporarily dynamic while the data cache is off (PUBLIC_DATA_CACHE in services/http.ts); was `revalidate = 900`.
@@ -36,6 +38,12 @@ export default async function TimelinePage({ params }: PageProps<'/[edition]/tim
 
   return (
     <>
+      <JsonLd
+        data={[
+          editionScheduleJsonLd(edition, sessions),
+          editionBreadcrumbs(edition, { title: 'Timeline', path: '/timeline' }),
+        ]}
+      />
       <PageHero
         image={edition.heroImage}
         context={edition.dateRange}

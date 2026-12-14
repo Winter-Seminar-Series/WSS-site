@@ -3,6 +3,7 @@ import { editionHref } from '@/lib/editions';
 import type { Edition } from '@/lib/editions';
 import { CONTACT, SITE_DESCRIPTION, SITE_NAME, SITE_SHORT_NAME, SITE_URL, SOCIAL_LINKS, VENUE } from '@/lib/site';
 import { socialImagePath } from '@/lib/social-image';
+import { SUB_EVENT_SECTIONS } from '@/lib/sub-events';
 import type { Speaker, SubEvent, Workshop } from '@/types/event.type';
 
 /*
@@ -122,6 +123,24 @@ export function editionJsonLd(edition: Edition, sessions: SubEvent[]) {
     ...editionSpan(edition, sessions),
     image: [`${SITE_URL}${socialImagePath(edition)}`],
     url: editionUrl(edition),
+  };
+}
+
+/**
+ * The timeline page: the edition with every session as a `subEvent`, in schedule order, each linking to its page. The
+ * sessions' own pages carry the full detail (speakers, description); this is the day's outline.
+ */
+export function editionScheduleJsonLd(edition: Edition, sessions: SubEvent[]) {
+  const ordered = [...sessions].sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+  return {
+    ...editionJsonLd(edition, sessions),
+    subEvent: ordered.map((session) => ({
+      '@type': 'EducationEvent',
+      name: session.name,
+      startDate: toIsoDateTime(session.date, session.startTime),
+      endDate: toIsoDateTime(session.date, session.endTime),
+      url: `${SITE_URL}${editionHref(edition, `${SUB_EVENT_SECTIONS[session.kind].path}/${session.id}`)}`,
+    })),
   };
 }
 
