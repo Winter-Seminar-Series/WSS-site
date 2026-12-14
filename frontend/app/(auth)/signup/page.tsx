@@ -3,13 +3,16 @@ import Link from 'next/link';
 
 import { signUpAction } from '@/actions/auth.actions';
 import { AuthForm } from '@/app/(auth)/_components/AuthForm';
-import { pageMetadata } from '@/lib/metadata';
+import { PRIVATE_PAGE, pageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = pageMetadata(
-  'Sign Up',
-  'Create your Winter Seminar Series account to register for seminars, workshops and the poster session.',
-  '/signup',
-);
+export const metadata: Metadata = {
+  ...pageMetadata(
+    'Sign Up',
+    'Create your Winter Seminar Series account to register for seminars, workshops and the poster session.',
+    '/signup',
+  ),
+  ...PRIVATE_PAGE,
+};
 
 export default function SignUpPage() {
   return (
