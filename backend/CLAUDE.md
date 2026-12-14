@@ -159,8 +159,8 @@ tests/                    one module per area, built on common.testing
 - **Rate limits:** sign-in, sign-up, password reset/change, checkout and CV uploads set `throttle_scope` and use
   the throttles in `common/throttling.py` (per client, plus per targeted email for credentials). Rates are in
   `REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']`, counters in Redis. Clients are told apart by the last
-  X-Forwarded-For hop (`NUM_PROXIES=1`): nginx appends the visitor's address (from Cloudflare's CF-Connecting-IP)
-  and the frontend relays that header on authenticated and mutating calls. Public content is never throttled,
+  X-Forwarded-For hop (`NUM_PROXIES=1`): nginx appends the visitor's address (resolved from the CDN's
+  X-Forwarded-For, see `nginx.conf`) and the frontend relays that header on authenticated and mutating calls. Public content is never throttled,
   because the frontend's ISR fetches all come from one address. The throttles fail open if Redis is down.
 - **API contract:** field names are snake_case, and the frontend mirrors them exactly in
   `types/*.api.type.ts`. Renaming or removing a field is a breaking change. Add the new field, migrate the
