@@ -5,6 +5,7 @@ import { CURRENT_EDITION, editionHref, isCurrentEdition } from '@/lib/editions';
 import type { Edition } from '@/lib/editions';
 import { SITE_NAME, SITE_SHORT_NAME, TWITTER_HANDLE } from '@/lib/site';
 import { SOCIAL_IMAGE_SIZE, socialImagePath } from '@/lib/social-image';
+import { isUndisclosed } from '@/lib/speakers';
 import { SUB_EVENT_SECTIONS } from '@/lib/sub-events';
 import type { SubEventKind } from '@/types/event.type';
 
@@ -135,7 +136,10 @@ export async function subEventMetadata(edition: Edition, kind: SubEventKind, raw
   if (!subEvent) return { title: 'Not found', ...PRIVATE_PAGE };
 
   const section = SUB_EVENT_SECTIONS[kind];
-  const speakers = subEvent.speakers.map((speaker) => speaker.name).join(', ');
+  const speakers = subEvent.speakers
+    .filter((speaker) => !isUndisclosed(speaker))
+    .map((speaker) => speaker.name)
+    .join(', ');
   const title = speakers ? `${subEvent.name} — ${speakers}` : subEvent.name;
   const metadata = editionPageMetadata(
     edition,

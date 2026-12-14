@@ -3,6 +3,7 @@ import { editionHref } from '@/lib/editions';
 import type { Edition } from '@/lib/editions';
 import { CONTACT, SITE_DESCRIPTION, SITE_NAME, SITE_SHORT_NAME, SITE_URL, SOCIAL_LINKS, VENUE } from '@/lib/site';
 import { socialImagePath } from '@/lib/social-image';
+import { isUndisclosed } from '@/lib/speakers';
 import type { Speaker, SubEvent, Workshop } from '@/types/event.type';
 
 /*
@@ -122,7 +123,7 @@ export function subEventJsonLd(edition: Edition, subEvent: SubEvent, url: string
     endDate: toIsoDateTime(subEvent.date, subEvent.endTime),
     image: sessionImage(edition, subEvent.poster ?? subEvent.thumbnail),
     url,
-    performer: subEvent.speakers.map(performer),
+    performer: subEvent.speakers.filter((speaker) => !isUndisclosed(speaker)).map(performer),
     superEvent: superEvent(edition),
   };
 }
@@ -141,7 +142,7 @@ export function workshopJsonLd(edition: Edition, workshop: Workshop, url: string
     endDate: toIsoDateTime(last.date, last.endTime),
     image: sessionImage(edition, workshop.poster ?? workshop.thumbnail),
     url,
-    performer: [...speakers.values()].map(performer),
+    performer: [...speakers.values()].filter((speaker) => !isUndisclosed(speaker)).map(performer),
     superEvent: superEvent(edition),
     subEvent: workshop.sessions.map((session) => ({
       '@type': 'EducationEvent',
