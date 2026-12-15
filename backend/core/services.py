@@ -5,10 +5,10 @@ from django.db.models.functions import Rank
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException, NotFound, PermissionDenied
+from rest_framework.exceptions import APIException, PermissionDenied
 
 from core.models import Event, LabLoungeBrochure, PosterSessionImage, PosterVote
-from participant.models import Participation
+from participant.models import Participation, ParticipationPlan
 
 
 class PosterAlreadySubmitted(APIException):
@@ -51,6 +51,10 @@ def create_lab_brochure(*, user, event: Event, lab_name: str, file) -> LabLounge
 
 # How many places the ranking awards. Tied posters share a place, so more than this many posters can be listed.
 POSTER_RANKING_PLACES = 3
+# How many different posters each visitor can vote for. Every vote counts the same.
+POSTER_VOTES_PER_VOTER = 3
+# The in-person modes of attendance are named "In Person …". The frontend's `isInPersonMode` reads them the same way.
+IN_PERSON_MODE_PREFIX = 'in person'
 
 
 class PosterVotingNotOpen(PermissionDenied):
@@ -71,6 +75,11 @@ class PosterRankingNotPublished(PermissionDenied):
 class NotRegisteredForEdition(PermissionDenied):
     default_detail = 'Only participants registered for this edition can view and vote for its posters.'
     default_code = 'not_registered'
+
+
+class NotAttendingInPerson(PermissionDenied):
+    default_detail = 'Only participants registered to attend in person can vote for posters.'
+    default_code = 'not_in_person'
 
 
 def ensure_poster_voting_open(event: Event) -> None:
@@ -103,40 +112,61 @@ def accepted_posters(event: Event) -> QuerySet[PosterSessionImage]:
     )
 
 
-def get_poster_vote(user, event: Event) -> PosterVote:
-    try:
-        return PosterVote.objects.get(user=user, event=event)
-    except PosterVote.DoesNotExist:
-        raise NotFound('You have not voted for a poster in this edition.', code='poster_vote_not_found')
+def attends_in_person(user, event: Event) -> bool:
+    # The posters hang at the venue, so only the people who can see them in person vote for them.
+    return Participation.objects.filter(
+        participant__user=user,
+        plan__event=event,
+        plan__kind=ParticipationPlan.KIND_MODE,
+        plan__mode_of_attendance__name__istartswith=IN_PERSON_MODE_PREFIX,
+    ).exists()
+
+
+def get_poster_ballot(user, event: Event) -> dict:
+    """The user's votes in the edition, whether they may vote, and the voting window. Registered participants only."""
+    ensure_registered(user, event)
+    votes = list(PosterVote.objects.filter(user=user, event=event).only('poster_id', 'updated_at').order_by('pk'))
+    return {
+        'posters': [vote.poster_id for vote in votes],
+        'updated_at': max((vote.updated_at for vote in votes), default=None),
+        'can_vote': attends_in_person(user, event),
+        'max_votes': POSTER_VOTES_PER_VOTER,
+        'voting_opens_at': event.poster_voting_opens_at,
+        'voting_closes_at': event.poster_voting_closes_at,
+    }
 
 
 @transaction.atomic
-def cast_poster_vote(*, user, event: Event, poster_id: int) -> tuple[PosterVote, bool]:
-    """Records the user's vote for one accepted poster of the edition, replacing any earlier vote of theirs in the
-    same edition. Returns the vote and whether it is the user's first in this edition."""
+def save_poster_ballot(*, user, event: Event, poster_ids: list[int]) -> dict:
+    """Replaces the user's votes in the edition with one vote for each of `poster_ids` (distinct, at most
+    `POSTER_VOTES_PER_VOTER`, checked by the serializer). An empty list withdraws every vote. Votes kept from the
+    previous ballot keep their row."""
     ensure_poster_voting_open(event)
     ensure_registered(user, event)
-    # The voter's row serialises their concurrent votes, so the unique constraint is never what stops a second one.
+    if not attends_in_person(user, event):
+        raise NotAttendingInPerson()
+    # The voter's row serialises their concurrent ballots, so two of them can never add up to more than the cap.
     get_user_model().objects.select_for_update().only('pk').get(pk=user.pk)
-    # Locking the poster keeps it from being withdrawn or un-accepted between this check and the commit.
-    poster = (
+    # Locking the posters keeps them from being withdrawn or un-accepted between this check and the commit.
+    posters = list(
         PosterSessionImage.objects.select_for_update()
         .only('pk', 'user_id')
-        .filter(pk=poster_id, event=event, is_accepted=True)
-        .first()
+        .filter(pk__in=poster_ids, event=event, is_accepted=True)
     )
-    if poster is None:
+    if len(posters) != len(poster_ids):
         raise serializers.ValidationError(
-            {'poster': 'Choose one of this edition\'s accepted posters.'}, code='invalid_poster'
+            {'posters': "Choose only this edition's accepted posters."}, code='invalid_poster'
         )
-    if poster.user_id == user.pk:
-        raise serializers.ValidationError({'poster': 'You cannot vote for your own poster.'}, code='own_poster')
-    return PosterVote.objects.update_or_create(user=user, event=event, defaults={'poster': poster})
+    if any(poster.user_id == user.pk for poster in posters):
+        raise serializers.ValidationError({'posters': 'You cannot vote for your own poster.'}, code='own_poster')
 
-
-def withdraw_poster_vote(user, event: Event) -> None:
-    ensure_poster_voting_open(event)
-    get_poster_vote(user, event).delete()
+    ballot = PosterVote.objects.filter(user=user, event=event)
+    ballot.exclude(poster_id__in=poster_ids).delete()
+    kept = set(ballot.values_list('poster_id', flat=True))
+    PosterVote.objects.bulk_create(
+        [PosterVote(user=user, event=event, poster_id=pk) for pk in poster_ids if pk not in kept]
+    )
+    return get_poster_ballot(user, event)
 
 
 def poster_ranking(event: Event) -> dict[str, list[PosterSessionImage]]:

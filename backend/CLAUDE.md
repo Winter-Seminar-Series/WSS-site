@@ -38,12 +38,18 @@ the frontend that uses the event-scoped URLs.
 
 Visitors' choice (`core.PosterVote`): organisers accept submissions in the admin (`is_accepted`, default false, so
 every existing submission starts unaccepted). Participants registered in the edition see the accepted posters at
-`GET /api/poster-session/<event_id>/posters/` and cast one vote each at `/api/poster-session/<event_id>/vote/`: GET it,
-PUT `{poster}` to cast or change it, or DELETE to withdraw it. Voting is open only inside the edition's window,
+`GET /api/poster-session/<event_id>/posters/`. Their ballot is `/api/poster-session/<event_id>/ballot/`: GET returns
+`{posters, updated_at, can_vote, max_votes, voting_opens_at, voting_closes_at}`, and PUT `{posters: [id, …]}` replaces
+it with one equal vote for each of up to three distinct posters (`POSTER_VOTES_PER_VOTER`; an empty list withdraws them
+all). Only participants registered in person (a mode plan whose name starts with "In Person", like the frontend's
+`isInPersonMode`) can write a ballot: `can_vote` says so, and anyone else gets 403 `not_in_person`. Migration `core/0025`
+replaced the one-vote-per-edition constraint with one vote per poster; the cap of three is enforced under a lock on the
+voter. Voting is open only inside the edition's window,
 `Event.poster_voting_opens_at` (inclusive) to `poster_voting_closes_at` (exclusive). The organisers set both in the
 admin in Tehran time, and the site's `TIME_ZONE` stays UTC. Both are empty or both are set, opening first (a check
 constraint), and an edition without a window has no voting. `/api/event/` exposes both times. The errors are 403
-`poster_voting_not_open` / `poster_voting_closed` / `not_registered` and 400 `invalid_poster` / `own_poster`.
+`poster_voting_not_open` / `poster_voting_closed` / `not_registered` / `not_in_person` and 400 `invalid_poster` /
+`own_poster` / `duplicate_poster` / `too_many_posters`.
 Only a paid registration (`Participation`) in that same edition counts: signing up alone, or a registration in another
 edition, is not enough. The judges rank posters offline, and the organisers enter the result as `judge_rank` (1–3) in the
 admin. The database allows each place to only one poster per edition, and only to an accepted poster.

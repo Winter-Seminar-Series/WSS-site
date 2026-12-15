@@ -26,7 +26,7 @@ urlpatterns = [
     ),
     path('poster-session/<int:event_id>/', views.PosterSessionListView.as_view(), name='poster-sessions'),
     path('poster-session/<int:event_id>/posters/', views.AcceptedPosterListView.as_view(), name='accepted-posters'),
-    path('poster-session/<int:event_id>/vote/', views.PosterVoteView.as_view(), name='poster-vote'),
+    path('poster-session/<int:event_id>/ballot/', views.PosterBallotView.as_view(), name='poster-ballot'),
     path('poster-session/<int:event_id>/ranking/', views.PosterRankingView.as_view(), name='poster-ranking'),
     path('lab-lounge/<int:event_id>/brochure/', views.LabLoungeBrochureView.as_view(), name='lab-lounge-brochure'),
     path(

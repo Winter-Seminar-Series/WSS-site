@@ -261,9 +261,9 @@ class PosterSessionImage(models.Model):
 
 
 class PosterVote(models.Model):
-    """A visitor's vote for the best poster of an edition: one per visitor and edition, changeable while voting is
-    open. `event` repeats `poster.event` so the database can enforce the one-vote rule (core.services keeps the two
-    equal)."""
+    """One of a visitor's votes for the best posters of an edition. A visitor picks up to
+    `core.services.POSTER_VOTES_PER_VOTER` different posters, each worth one vote, and can change them while voting is
+    open. `event` repeats `poster.event` so a ballot is one indexed lookup (core.services keeps the two equal)."""
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='poster_votes')
     event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name='poster_votes')
@@ -274,9 +274,12 @@ class PosterVote(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=('user', 'event'), name='unique_poster_vote_per_user_event'),
+            models.UniqueConstraint(fields=('user', 'poster'), name='unique_poster_vote_per_user_poster'),
         ]
-        indexes = [models.Index(fields=('event', 'poster'), name='core_postervote_event_poster')]
+        indexes = [
+            models.Index(fields=('event', 'poster'), name='core_postervote_event_poster'),
+            models.Index(fields=('user', 'event'), name='core_postervote_user_event'),
+        ]
 
     def __str__(self):
         return f'Vote of {self.user.username} for poster {self.poster_id} - {self.event}'

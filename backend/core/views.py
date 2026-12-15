@@ -21,7 +21,7 @@ from core.serializers import (
     LabLoungeBrochureSerializer,
     PosterSerializer,
     PosterSessionImageSerializer,
-    PosterVoteSerializer,
+    PosterBallotSerializer,
     PosterRankingSerializer,
     RoundTableSerializer,
     SingleSpeakerSessionSerializer,
@@ -30,14 +30,13 @@ from core.serializers import (
 )
 from core.services import (
     accepted_posters,
-    cast_poster_vote,
     create_lab_brochure,
     create_poster_submission,
     ensure_registered,
-    get_poster_vote,
+    get_poster_ballot,
     poster_ranking,
     poster_submission_event,
-    withdraw_poster_vote,
+    save_poster_ballot,
 )
 
 # --- Public content (read by the frontend at build/ISR time; one query per list) -----------------------------------
@@ -149,32 +148,28 @@ class AcceptedPosterListView(generics.ListAPIView):
         return accepted_posters(event)
 
 
-class PosterVoteView(APIView):
-    """The signed-in participant's vote in one edition. GET reads it (404 `poster_vote_not_found`), PUT `{poster}` casts
-    or changes it (201 or 200), DELETE withdraws it. Writes are only accepted inside the edition's voting window: 403
-    `poster_voting_not_open` before it (or without one) and `poster_voting_closed` after it; 403 `not_registered`
-    without a registration in the edition; 400 `invalid_poster` / `own_poster` on the poster.
+class PosterBallotView(APIView):
+    """The signed-in participant's votes in one edition: `{posters, updated_at, can_vote, max_votes, voting_opens_at,
+    voting_closes_at}`. GET reads it; PUT `{posters: [id, …]}` replaces every vote with one for each of up to three
+    distinct accepted posters (an empty list withdraws them all). Both need a registration in the edition (403
+    `not_registered`). Writes also need an in-person registration (403 `not_in_person`) and the edition's voting window
+    (403 `poster_voting_not_open` / `poster_voting_closed`); 400 `invalid_poster` / `own_poster` / `duplicate_poster` /
+    `too_many_posters` on the posters.
     """
 
     def get(self, request, event_id: int):
-        vote = get_poster_vote(request.user, get_object_or_404(Event, pk=event_id))
-        return Response(PosterVoteSerializer(vote).data)
+        ballot = get_poster_ballot(request.user, get_object_or_404(Event, pk=event_id))
+        return Response(PosterBallotSerializer(ballot).data)
 
     def put(self, request, event_id: int):
-        serializer = PosterVoteSerializer(data=request.data)
+        serializer = PosterBallotSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        vote, created = cast_poster_vote(
+        ballot = save_poster_ballot(
             user=request.user,
             event=get_object_or_404(Event, pk=event_id),
-            poster_id=serializer.validated_data['poster_id'],
+            poster_ids=serializer.validated_data['posters'],
         )
-        return Response(
-            PosterVoteSerializer(vote).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
-        )
-
-    def delete(self, request, event_id: int):
-        withdraw_poster_vote(request.user, get_object_or_404(Event, pk=event_id))
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(PosterBallotSerializer(ballot).data)
 
 
 class PosterRankingView(generics.GenericAPIView):

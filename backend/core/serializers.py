@@ -14,6 +14,7 @@ from core.models import (
     Workshop,
     WorkshopSession,
 )
+from core.services import POSTER_VOTES_PER_VOTER
 
 # The response shapes are mirrored by the frontend (frontend/types/events.api.type.ts): add fields, never rename.
 
@@ -178,10 +179,25 @@ class PosterRankingSerializer(serializers.Serializer):
     visitors = RankedPosterSerializer(many=True)
 
 
-class PosterVoteSerializer(serializers.Serializer):
-    # Checked against the edition's accepted posters by core.services.cast_poster_vote.
-    poster = serializers.IntegerField(source='poster_id', min_value=1)
-    updated_at = serializers.DateTimeField(read_only=True)
+class PosterBallotSerializer(serializers.Serializer):
+    """The signed-in participant's votes in one edition. A PUT sends only `posters`, which replaces every vote."""
+
+    # Checked against the edition's accepted posters by core.services.save_poster_ballot.
+    posters = serializers.ListField(child=serializers.IntegerField(min_value=1), allow_empty=True)
+    updated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    can_vote = serializers.BooleanField(read_only=True)
+    max_votes = serializers.IntegerField(read_only=True)
+    voting_opens_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    voting_closes_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+    def validate_posters(self, posters: list[int]) -> list[int]:
+        if len(set(posters)) != len(posters):
+            raise serializers.ValidationError('Vote for each poster only once.', code='duplicate_poster')
+        if len(posters) > POSTER_VOTES_PER_VOTER:
+            raise serializers.ValidationError(
+                f'Vote for at most {POSTER_VOTES_PER_VOTER} posters.', code='too_many_posters'
+            )
+        return posters
 
 
 class LabLoungeBrochureSerializer(serializers.ModelSerializer):

@@ -42,9 +42,9 @@ def make_poster(event: Event, *, accepted: bool = True, **info) -> PosterSession
     )
 
 
-def make_voter(event: Event):
+def make_voter(event: Event, mode: str = 'In Person'):
     voter = make_participant()
-    register(voter, make_mode_plan(event))
+    register(voter, make_mode_plan(event, name=mode))
     return voter
 
 
@@ -53,36 +53,65 @@ class PosterVotingTests(APITest):
     def setUp(self):
         super().setUp()
         self.event = make_open_event()
-        self.url = f'/api/poster-session/{self.event.pk}/vote/'
+        self.url = f'/api/poster-session/{self.event.pk}/ballot/'
         self.poster = make_poster(self.event)
         self.voter = make_voter(self.event)
         self.authenticate(self.voter)
 
-    def vote(self, poster):
-        return self.client.put(self.url, {'poster': poster.pk}, format='json')
+    def vote(self, *posters):
+        return self.client.put(self.url, {'posters': [poster.pk for poster in posters]}, format='json')
+
+    def voted_for(self) -> set[int]:
+        return set(PosterVote.objects.filter(user=self.voter.user).values_list('poster_id', flat=True))
 
     def test_new_submissions_are_not_accepted(self):
         field = PosterSessionImage._meta.get_field('is_accepted')
         self.assertIs(field.default, False)
 
-    def test_vote_then_change_keeps_one_vote(self):
-        other = make_poster(self.event)
+    def test_an_empty_ballot_before_voting(self):
+        body = self.client.get(self.url).json()
+        self.assertEqual(body['posters'], [])
+        self.assertIsNone(body['updated_at'])
+        self.assertIs(body['can_vote'], True)
+        self.assertEqual(body['max_votes'], 3)
+        self.assertIsNotNone(body['voting_closes_at'])
 
-        first = self.vote(self.poster)
-        self.assertEqual(first.status_code, 201)
-        self.assertEqual(first.json()['poster'], self.poster.pk)
+    def test_votes_for_up_to_three_posters(self):
+        second, third = make_poster(self.event), make_poster(self.event)
 
-        changed = self.vote(other)
-        self.assertEqual(changed.status_code, 200)
-        self.assertEqual(self.client.get(self.url).json()['poster'], other.pk)
-        self.assertEqual(PosterVote.objects.filter(user=self.voter.user).count(), 1)
+        response = self.vote(self.poster, second, third)
 
-    def test_withdraw(self):
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['posters'], [self.poster.pk, second.pk, third.pk])
+        self.assertEqual(self.client.get(self.url).json()['posters'], [self.poster.pk, second.pk, third.pk])
+        self.assertEqual(self.voted_for(), {self.poster.pk, second.pk, third.pk})
+
+    def test_a_new_ballot_replaces_the_old_one(self):
+        second, third = make_poster(self.event), make_poster(self.event)
+        self.vote(self.poster, second)
+        kept = PosterVote.objects.get(user=self.voter.user, poster=second)
+
+        self.assertEqual(self.vote(second, third).status_code, 200)
+
+        self.assertEqual(self.voted_for(), {second.pk, third.pk})
+        self.assertTrue(PosterVote.objects.filter(pk=kept.pk).exists())
+
+    def test_an_empty_ballot_withdraws_every_vote(self):
         self.vote(self.poster)
-        self.assertEqual(self.client.delete(self.url).status_code, 204)
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 404)
-        self.assertEqual(self.error_codes(response), ['poster_vote_not_found'])
+        self.assertEqual(self.vote().status_code, 200)
+        self.assertEqual(self.voted_for(), set())
+
+    def test_rejects_more_than_three_posters(self):
+        posters = [self.poster, *(make_poster(self.event) for _ in range(3))]
+        response = self.vote(*posters)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.error_codes(response), ['too_many_posters'])
+        self.assertFalse(PosterVote.objects.exists())
+
+    def test_rejects_the_same_poster_twice(self):
+        response = self.vote(self.poster, self.poster)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.error_codes(response), ['duplicate_poster'])
 
     def test_requires_sign_in(self):
         self.client.credentials()
@@ -90,25 +119,33 @@ class PosterVotingTests(APITest):
 
     def test_a_signed_up_account_without_registration_cannot_vote(self):
         self.authenticate(make_participant())
-        response = self.vote(self.poster)
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(self.error_codes(response), ['not_registered'])
+        for response in (self.vote(self.poster), self.client.get(self.url)):
+            self.assertEqual(response.status_code, 403)
+            self.assertEqual(self.error_codes(response), ['not_registered'])
         self.assertFalse(PosterVote.objects.exists())
 
     def test_a_registration_in_another_edition_does_not_count(self):
         outsider = make_participant()
-        register(outsider, make_mode_plan(make_event(order=9)))
+        register(outsider, make_mode_plan(make_event(order=9), name='In Person'))
         self.authenticate(outsider)
         response = self.vote(self.poster)
         self.assertEqual(response.status_code, 403)
         self.assertEqual(self.error_codes(response), ['not_registered'])
         self.assertFalse(PosterVote.objects.exists())
 
+    def test_an_online_participant_sees_the_ballot_but_cannot_vote(self):
+        self.authenticate(make_voter(self.event, mode='Online'))
+        self.assertIs(self.client.get(self.url).json()['can_vote'], False)
+        response = self.vote(self.poster)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.error_codes(response), ['not_in_person'])
+        self.assertFalse(PosterVote.objects.exists())
+
     def test_rejects_unaccepted_and_other_edition_posters(self):
         unaccepted = make_poster(self.event, accepted=False)
         elsewhere = make_poster(make_event(order=9))
         for poster in (unaccepted, elsewhere):
-            response = self.vote(poster)
+            response = self.vote(self.poster, poster)
             self.assertEqual(response.status_code, 400)
             self.assertEqual(self.error_codes(response), ['invalid_poster'])
         self.assertFalse(PosterVote.objects.exists())
@@ -121,8 +158,13 @@ class PosterVotingTests(APITest):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.error_codes(response), ['own_poster'])
 
+    def test_the_database_refuses_two_votes_for_one_poster(self):
+        PosterVote.objects.create(user=self.voter.user, event=self.event, poster=self.poster)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            PosterVote.objects.create(user=self.voter.user, event=self.event, poster=self.poster)
+
     def assert_refused(self, code):
-        for response in (self.vote(self.poster), self.client.delete(self.url)):
+        for response in (self.vote(self.poster), self.vote()):
             self.assertEqual(response.status_code, 403)
             self.assertEqual(self.error_codes(response), [code])
 
@@ -146,7 +188,7 @@ class PosterVotingTests(APITest):
         now = timezone.now()
         with mock.patch('core.services.timezone.now', return_value=now):
             set_window(self.event, now, now + HOUR)
-            self.assertEqual(self.vote(self.poster).status_code, 201)
+            self.assertEqual(self.vote(self.poster).status_code, 200)
             set_window(self.event, now - HOUR, now)
             self.assertEqual(self.error_codes(self.vote(self.poster)), ['poster_voting_closed'])
 
