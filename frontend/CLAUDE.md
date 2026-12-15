@@ -44,7 +44,9 @@ The Poster Session tab (`/dashboard/poster`) is the Audience Choice vote: partic
 accepted posters (`api/poster-session.api.ts`), and those registered in person pick up to three, each worth one vote,
 inside the edition's voting window. The ballot is saved whole by `savePosterVotesAction`; the API decides who may vote
 (`can_vote`) and the window, and the page only mirrors them. Poster PDFs open through `/dashboard/poster/file/[id]`,
-which signs a fresh URL. The poster upload is shown only when `REGISTRATION.posterUploadVisible` is on. The Lab Lounge
+which signs a fresh URL. Each card leads with the poster's title ("Poster N" until the organisers fill in an old
+submission's title in the admin). The poster upload, which asks for the title, is shown only when
+`REGISTRATION.posterUploadVisible` is on. The Lab Lounge
 brochure upload has its own tab (`/dashboard/lab-lounge`); while `REGISTRATION.labBrochureVisible` is off the tab is
 hidden, the page 404s and the public Lab Lounge page shows no upload buttons.
 

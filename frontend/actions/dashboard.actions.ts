@@ -24,6 +24,8 @@ export async function streamLinkAction(eventId: number): Promise<ActionResult<st
 }
 
 const LAB_NAME_MAX_LENGTH = 200;
+/** Mirrors the API's PosterSessionImage.title. */
+const POSTER_TITLE_MAX_LENGTH = 300;
 
 type PdfCheck = { file: File } | { error: string };
 
@@ -46,13 +48,20 @@ const invalidFile = (message: string, formData?: FormData): FormState => ({
 export async function uploadPosterAction(_state: FormState, formData: FormData): Promise<FormState> {
   if (!REGISTRATION.posterUploadVisible || !REGISTRATION.posterSubmissionOpen)
     return invalidFile('The poster submission deadline has passed.');
+  const title = String(formData.get('title') ?? '').trim();
+  if (!title || title.length > POSTER_TITLE_MAX_LENGTH) {
+    const message = title
+      ? `Keep the title under ${POSTER_TITLE_MAX_LENGTH} characters.`
+      : 'Enter your poster’s title.';
+    return { error: message, fieldErrors: { title: [message] }, values: formValues(formData) };
+  }
   const checked = await checkPdf(formData.get('file'), 'Posters');
-  if ('error' in checked) return invalidFile(checked.error);
+  if ('error' in checked) return invalidFile(checked.error, formData);
 
   try {
-    await uploadPoster(CURRENT_EDITION.eventId, checked.file, formData.get('replace') === 'true');
+    await uploadPoster(CURRENT_EDITION.eventId, title, checked.file, formData.get('replace') === 'true');
   } catch (error) {
-    return formError(error);
+    return formError(error, formData);
   }
   revalidatePath('/dashboard/poster');
   return { success: 'Poster uploaded.' };

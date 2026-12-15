@@ -1,7 +1,7 @@
 import { Ticket } from 'lucide-react';
 import type { Metadata } from 'next';
 
-import { getAcceptedPosters, getPosterBallot, getPosterUrl } from '@/api/poster-session.api';
+import { getAcceptedPosters, getPosterBallot, getPosterSubmission } from '@/api/poster-session.api';
 import { getProfile, isProfileComplete } from '@/api/profile.api';
 import { withAuth } from '@/lib/auth-guard';
 import { REGISTRATION } from '@/lib/dashboard';
@@ -17,8 +17,8 @@ export const metadata: Metadata = { title: 'Poster Session' };
 
 async function loadUpload() {
   if (!REGISTRATION.posterUploadVisible) return null;
-  const [profile, url] = await Promise.all([getProfile(), getPosterUrl(CURRENT_EDITION.eventId)]);
-  return { profileComplete: isProfileComplete(profile), url };
+  const [profile, submission] = await Promise.all([getProfile(), getPosterSubmission(CURRENT_EDITION.eventId)]);
+  return { profileComplete: isProfileComplete(profile), submission };
 }
 
 export default async function PosterDashboardPage() {
@@ -50,7 +50,7 @@ export default async function PosterDashboardPage() {
       {upload && (
         <>
           {!upload.profileComplete && <Alert tone="warning">Please complete your profile information first.</Alert>}
-          <PosterForm currentUrl={upload.url} open={REGISTRATION.posterSubmissionOpen} />
+          <PosterForm current={upload.submission} open={REGISTRATION.posterSubmissionOpen} />
         </>
       )}
     </div>

@@ -87,6 +87,8 @@ export interface LabBrochure {
 
 export interface AcceptedPoster {
   id: number;
+  /** Empty when the poster has no title yet. */
+  title: string;
   authorName: string;
   /** Signed URL; it expires, so the dashboard opens it through `/dashboard/poster/file/[id]`. */
   url: string;
@@ -103,6 +105,12 @@ export interface PosterBallot {
   status: PosterVotingStatus;
   opensAt: string | null;
   closesAt: string | null;
+}
+
+export interface PosterSubmission {
+  /** Signed URL; it expires, so the dashboard page fetches it fresh. */
+  url: string;
+  title: string;
 }
 
 export interface Cv {

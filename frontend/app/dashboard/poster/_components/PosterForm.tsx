@@ -2,20 +2,22 @@
 
 import { uploadPosterAction } from '@/actions/dashboard.actions';
 import { PdfUploadForm } from '@/components/dashboard/PdfUploadForm';
+import type { PosterSubmission } from '@/types/participant.type';
+import { TextField } from '@/ui/FormField';
 
 interface Props {
-  currentUrl: string | null;
+  current: PosterSubmission | null;
   open: boolean;
 }
 
-export function PosterForm({ currentUrl, open }: Props) {
+export function PosterForm({ current, open }: Props) {
   return (
     <PdfUploadForm
       id="poster"
       title="Poster session competition"
-      description="Upload your poster as a PDF of up to 10 MB."
+      description="Give your poster a title and upload it as a PDF of up to 10 MB."
       action={uploadPosterAction}
-      currentUrl={currentUrl}
+      currentUrl={current?.url ?? null}
       open={open}
       about={{ href: '/poster-session', label: 'About the poster session' }}
       labels={{
@@ -25,6 +27,16 @@ export function PosterForm({ currentUrl, open }: Props) {
         replace: 'Replace poster',
         submitted: 'You have submitted a poster.',
       }}
+      fields={(values) => (
+        <TextField
+          label="Poster title"
+          name="title"
+          required
+          maxLength={300}
+          disabled={!open}
+          defaultValue={values?.title ?? current?.title ?? ''}
+        />
+      )}
     />
   );
 }

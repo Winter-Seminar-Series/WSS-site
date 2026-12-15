@@ -61,11 +61,15 @@ export interface FileResponse {
 
 export interface PosterImageResponse {
   image: string | null;
+  /** Absent from backends older than the field. */
+  title?: string;
 }
 
 /** `/poster-session/:event_id/posters/`: one of the edition's accepted posters. */
 export interface AcceptedPosterResponse {
   id: number;
+  /** Empty until the author or the organisers give one; absent from backends older than the field. */
+  title?: string;
   author_name: string;
   /** Signed URL of the PDF; it expires. */
   image: string;

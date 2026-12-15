@@ -65,6 +65,8 @@ export function PosterVoting({ posters, ballot }: Props) {
           {posters.map((poster, index) => {
             const checked = selected.includes(poster.id);
             const inputId = `poster-vote-${poster.id}`;
+            // Posters sent before titles existed have none until the organisers fill it in.
+            const name = poster.title === '' ? `Poster ${index + 1}` : poster.title;
             return (
               <li
                 key={poster.id}
@@ -77,8 +79,8 @@ export function PosterVoting({ posters, ballot }: Props) {
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold break-words text-ink">{poster.authorName}</p>
-                    <p className="text-sm text-muted">Poster {index + 1}</p>
+                    <h3 className="font-bold break-words text-ink">{name}</h3>
+                    <p className="text-sm break-words text-muted">{poster.authorName}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -91,7 +93,10 @@ export function PosterVoting({ posters, ballot }: Props) {
                   >
                     <ExternalLink className="size-4" aria-hidden />
                     View poster
-                    <span className="sr-only"> by {poster.authorName} (opens in a new tab)</span>
+                    <span className="sr-only">
+                      {' '}
+                      “{name}” by {poster.authorName} (opens in a new tab)
+                    </span>
                   </a>
                   {editable ? (
                     <label
@@ -115,7 +120,7 @@ export function PosterVoting({ posters, ballot }: Props) {
                         className="size-4 accent-current"
                       />
                       {checked ? 'Voted' : 'Vote'}
-                      <span className="sr-only"> for the poster by {poster.authorName}</span>
+                      <span className="sr-only"> for “{name}”</span>
                     </label>
                   ) : (
                     ballot.posters.includes(poster.id) && (

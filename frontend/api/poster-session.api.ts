@@ -1,20 +1,26 @@
 import { httpGet, httpPost, httpPut, isHttpError } from '@/services/http';
 import type { AcceptedPosterResponse, PosterBallotResponse, PosterImageResponse } from '@/types/participant.api.type';
-import type { AcceptedPoster, PosterBallot, PosterVotingStatus } from '@/types/participant.type';
+import type { AcceptedPoster, PosterBallot, PosterSubmission, PosterVotingStatus } from '@/types/participant.type';
 
-/** URL of the participant's submitted poster for this edition, or null when they have not submitted one. */
-export async function getPosterUrl(eventId: number): Promise<string | null> {
+/** The participant's submitted poster for this edition, or null when they have not submitted one. */
+export async function getPosterSubmission(eventId: number): Promise<PosterSubmission | null> {
   try {
-    const { image } = await httpGet<PosterImageResponse>(`/poster-session/${eventId}/image/`, { auth: true });
-    return image;
+    const { image, title } = await httpGet<PosterImageResponse>(`/poster-session/${eventId}/image/`, { auth: true });
+    return image ? { url: image, title: title ?? '' } : null;
   } catch (error) {
     if (isHttpError(error, 404)) return null;
     throw error;
   }
 }
 
-export function uploadPoster(eventId: number, file: File, replace: boolean): Promise<PosterImageResponse> {
+export function uploadPoster(
+  eventId: number,
+  title: string,
+  file: File,
+  replace: boolean,
+): Promise<PosterImageResponse> {
   const body = new FormData();
+  body.append('title', title);
   body.append('image', file);
   return replace
     ? httpPut<PosterImageResponse>(`/poster-session/${eventId}/image/`, body, { auth: true })
@@ -28,7 +34,12 @@ const isNotRegistered = (error: unknown): boolean => isHttpError(error, 403) && 
 export async function getAcceptedPosters(eventId: number): Promise<AcceptedPoster[] | null> {
   try {
     const posters = await httpGet<AcceptedPosterResponse[]>(`/poster-session/${eventId}/posters/`, { auth: true });
-    return posters.map((poster) => ({ id: poster.id, authorName: poster.author_name, url: poster.image }));
+    return posters.map((poster) => ({
+      id: poster.id,
+      title: poster.title ?? '',
+      authorName: poster.author_name,
+      url: poster.image,
+    }));
   } catch (error) {
     if (isNotRegistered(error)) return null;
     throw error;
