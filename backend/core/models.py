@@ -229,6 +229,8 @@ class PosterSessionImage(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     event = models.ForeignKey(Event, on_delete=models.PROTECT)
     image = models.FileField(upload_to=UniqueUploadPath('poster-images'))
+    # Sent with the upload, or entered by the organisers in the admin for submissions that predate the field.
+    title = models.CharField(max_length=300, blank=True, default='')
     # Set by the organisers in the admin. Only accepted posters are shown to visitors, can be voted for and are ranked.
     is_accepted = models.BooleanField(default=False)
     # The judges' place for this poster, decided offline and entered by the organisers in the admin. Empty for every

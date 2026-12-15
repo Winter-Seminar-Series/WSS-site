@@ -116,10 +116,12 @@ class PosterSessionImageSerializer(serializers.ModelSerializer):
     MAX_SIZE = 10 * 1024 * 1024
 
     image = serializers.FileField(validators=[FileExtensionValidator(['pdf'])])
+    # Optional, so a client that sends only the file keeps working. A replacement without it keeps the old title.
+    title = serializers.CharField(max_length=300, required=False, allow_blank=True, trim_whitespace=True)
 
     class Meta:
         model = PosterSessionImage
-        fields = ('image',)
+        fields = ('image', 'title')
 
     def validate_image(self, file):
         return validate_pdf(file, max_size=self.MAX_SIZE, label='poster')
@@ -139,7 +141,7 @@ class PosterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PosterSessionImage
-        fields = ('id', 'author_name', 'image')
+        fields = ('id', 'title', 'author_name', 'image')
 
     def get_author_name(self, poster) -> str:
         return author_name(poster)
@@ -154,7 +156,7 @@ class RankedPosterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PosterSessionImage
-        fields = ('id', 'rank', 'vote_count', 'author_name')
+        fields = ('id', 'rank', 'vote_count', 'title', 'author_name')
 
     def get_author_name(self, poster) -> str:
         return author_name(poster)
@@ -168,7 +170,7 @@ class JudgeRankedPosterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PosterSessionImage
-        fields = ('id', 'rank', 'author_name')
+        fields = ('id', 'rank', 'title', 'author_name')
 
     def get_author_name(self, poster) -> str:
         return author_name(poster)

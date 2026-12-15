@@ -143,11 +143,11 @@ admin.site.register(PosterSession)
 
 @admin.register(PosterSessionImage)
 class PosterSessionImageAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'event', 'image', 'is_accepted', 'judge_rank', 'vote_count')
+    list_display = ('id', 'title', 'user', 'event', 'image', 'is_accepted', 'judge_rank', 'vote_count')
     list_editable = ('is_accepted', 'judge_rank')
     list_filter = ('event', 'is_accepted', 'judge_rank')
     list_select_related = ('user', 'event')
-    search_fields = ('user__username', 'user__email')
+    search_fields = ('title', 'user__username', 'user__email')
     raw_id_fields = ('user',)
     actions = ('accept', 'unaccept')
 

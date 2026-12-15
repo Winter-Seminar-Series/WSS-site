@@ -131,6 +131,7 @@ class PosterSessionImageCreateView(generics.CreateAPIView):
             user=self.request.user,
             event=poster_submission_event(self.kwargs.get('event_id')),
             image=serializer.validated_data['image'],
+            title=serializer.validated_data.get('title', ''),
         )
 
 

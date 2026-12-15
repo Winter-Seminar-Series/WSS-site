@@ -36,6 +36,10 @@ WSS 10. Migration `core/0020` assigns the 39 legacy submissions to WSS 10 withou
 rollback once submissions from another edition exist. Deploy the backend and run migrations before deploying
 the frontend that uses the event-scoped URLs.
 
+Each submission has an optional `title` (migration `core/0026`). The upload takes it as an optional field, and a
+replacement without it keeps the old one; for the submissions sent before the field existed, organisers fill it in the
+admin. The accepted-poster list and both rankings return it.
+
 Visitors' choice (`core.PosterVote`): organisers accept submissions in the admin (`is_accepted`, default false, so
 every existing submission starts unaccepted). Participants registered in the edition see the accepted posters at
 `GET /api/poster-session/<event_id>/posters/`. Their ballot is `/api/poster-session/<event_id>/ballot/`: GET returns
@@ -54,7 +58,7 @@ Only a paid registration (`Participation`) in that same edition counts: signing 
 edition, is not enough. The judges rank posters offline, and the organisers enter the result as `judge_rank` (1–3) in the
 admin. The database allows each place to only one poster per edition, and only to an accepted poster.
 `GET /api/poster-session/<event_id>/ranking/` is public and returns `{judges, visitors}`. `judges` lists the placed
-posters (`id`, `rank`, `author_name`). `visitors` lists the vote winners' top 3 places, with `vote_count` added. In the
+posters (`id`, `rank`, `title`, `author_name`). `visitors` lists the vote winners' top 3 places, with `vote_count` added. In the
 visitors' ranking, ties share a place (1, 2, 2, 4), so a tie can list more than three posters. Both rankings are published
 the moment voting closes, so they can be announced at the ceremony (403 `poster_ranking_not_published` before). The response has no file URLs because it is cached.
 Un-accepting a poster removes it from both rankings, and deleting a poster deletes its votes. The admin shows live counts.

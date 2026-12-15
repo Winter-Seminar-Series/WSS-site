@@ -30,12 +30,12 @@ def poster_submission_event(event_id: int | None) -> Event:
 
 
 @transaction.atomic
-def create_poster_submission(*, user, event: Event, image) -> PosterSessionImage:
+def create_poster_submission(*, user, event: Event, image, title: str = '') -> PosterSessionImage:
     # Lock a row that exists even before the first submission. Concurrent creates must not upload orphan files.
     get_user_model().objects.select_for_update().only('pk').get(pk=user.pk)
     if PosterSessionImage.objects.filter(user=user, event=event).exists():
         raise PosterAlreadySubmitted()
-    return PosterSessionImage.objects.create(user=user, event=event, image=image)
+    return PosterSessionImage.objects.create(user=user, event=event, image=image, title=title)
 
 
 @transaction.atomic

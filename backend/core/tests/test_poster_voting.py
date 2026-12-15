@@ -207,6 +207,7 @@ class AcceptedPosterListTests(APITest):
 
     def test_lists_only_accepted_posters_of_the_edition(self):
         accepted = make_poster(self.event, first_name='Grace', last_name='Hopper')
+        PosterSessionImage.objects.filter(pk=accepted.pk).update(title='Compilers for Everyone')
         make_poster(self.event, accepted=False)
         make_poster(make_event(order=9))
         self.authenticate(make_voter(self.event))
@@ -217,6 +218,7 @@ class AcceptedPosterListTests(APITest):
         [poster] = response.json()
         self.assertEqual(poster['id'], accepted.pk)
         self.assertEqual(poster['author_name'], 'Grace Hopper')
+        self.assertEqual(poster['title'], 'Compilers for Everyone')
         self.assertTrue(poster['image'])
 
     def test_query_count_does_not_grow_with_the_list(self):
@@ -306,8 +308,8 @@ class PosterRankingTests(APITest):
         self.assertEqual(
             body['judges'],
             [
-                {'id': judges_first.pk, 'rank': 1, 'author_name': 'Grace Hopper'},
-                {'id': judges_second.pk, 'rank': 2, 'author_name': 'Alan Turing'},
+                {'id': judges_first.pk, 'rank': 1, 'title': '', 'author_name': 'Grace Hopper'},
+                {'id': judges_second.pk, 'rank': 2, 'title': '', 'author_name': 'Alan Turing'},
             ],
         )
         self.assertEqual([item['id'] for item in body['visitors']], [crowd_favourite.pk, judges_first.pk])

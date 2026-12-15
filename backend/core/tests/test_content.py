@@ -178,6 +178,26 @@ class PosterSubmissionTests(APITest):
         self.assertEqual(replaced.status_code, 200)
         self.assertEqual(PosterSessionImage.objects.filter(user=self.participant.user).count(), 1)
 
+    def test_title_is_optional_and_kept_by_a_replacement_without_one(self):
+        self.authenticate(self.participant)
+        untitled = self.client.post('/api/poster-session/image/create/', {'image': self.pdf()}, format='multipart')
+        self.assertEqual(untitled.json()['title'], '')
+
+        self.client.put(
+            '/api/poster-session/image/', {'image': self.pdf(), 'title': '  Graph Neural Nets  '}, format='multipart'
+        )
+        self.client.put('/api/poster-session/image/', {'image': self.pdf()}, format='multipart')
+
+        self.assertEqual(PosterSessionImage.objects.get(user=self.participant.user).title, 'Graph Neural Nets')
+
+    def test_create_stores_the_title(self):
+        self.authenticate(self.participant)
+        created = self.client.post(
+            '/api/poster-session/image/create/', {'image': self.pdf(), 'title': 'Sparse Attention'}, format='multipart'
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json()['title'], 'Sparse Attention')
+
     def test_rejects_other_file_types(self):
         self.authenticate(self.participant)
         image = SimpleUploadedFile('poster.exe', b'MZ', content_type='application/octet-stream')
