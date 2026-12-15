@@ -3,6 +3,7 @@ import {
   CirclePlay,
   FileImage,
   FileUser,
+  FlaskConical,
   KeyRound,
   PlaySquare,
   Ticket,
@@ -64,11 +65,21 @@ export const DASHBOARD_TABS: DashboardTab[] = [
   },
   {
     href: '/dashboard/poster',
-    label: 'Posters',
-    description: 'Submit your poster for the competition, or your lab’s brochure for the Lab Lounge.',
+    label: 'Poster Session',
+    shortLabel: 'Posters',
+    description: 'Look through the accepted posters and vote for the three you like best.',
     Icon: FileImage,
     visible: true,
     phone: 'bar',
+  },
+  {
+    href: '/dashboard/lab-lounge',
+    label: 'Lab Lounge',
+    description: 'Send your lab’s brochure for the Lab Lounge.',
+    Icon: FlaskConical,
+    // Hidden for good this edition: `REGISTRATION.labBrochureVisible` also 404s the page itself.
+    visible: false,
+    phone: 'more',
   },
   {
     href: '/dashboard/stream',
@@ -109,7 +120,11 @@ export const REGISTRATION = {
   inPersonOpen: true,
   /** Closed after the 8 Dec 2026 23:59 deadline. */
   posterSubmissionOpen: false,
+  /** Shows the poster upload on the Poster Session tab and the submit links on the public page. */
+  posterUploadVisible: false,
   labBrochureSubmissionOpen: true,
+  /** Shows the Lab Lounge tab's page and the upload links on the public Lab Lounge page. Off: both are gone. */
+  labBrochureVisible: false,
   /** The API also stops taking CVs once the edition's last day is over. */
   cvSubmissionOpen: true,
 } as const;

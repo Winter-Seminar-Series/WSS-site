@@ -1,11 +1,24 @@
-import { Award, CalendarDays, Clock3, Download, MapPin, Medal, Send, Trophy, Upload, UsersRound } from 'lucide-react';
+import {
+  Award,
+  CalendarDays,
+  Clock3,
+  Download,
+  MapPin,
+  Medal,
+  Send,
+  Trophy,
+  Upload,
+  UsersRound,
+  Vote,
+} from 'lucide-react';
 import Image from 'next/image';
 
+import { REGISTRATION } from '@/lib/dashboard';
 import { POSTER_SESSION_SLOT } from '@/lib/poster-session';
 import { LinkButton, buttonClasses } from '@/ui/Button';
 import { SectionHeading } from '@/ui/SectionHeading';
 
-const SUBMISSION_HREF = '/dashboard/poster';
+const DASHBOARD_HREF = '/dashboard/poster';
 const VENUE_HREF = 'https://maps.app.goo.gl/A24SRLUYxWioobQw6';
 const SESSION_HOURS = POSTER_SESSION_SLOT.hours;
 
@@ -45,10 +58,17 @@ export function PosterSessionDetails() {
               <strong className="text-white">100 million Tomans in total prizes</strong>.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton href={SUBMISSION_HREF} variant="light" size="lg">
-                <Upload aria-hidden className="size-4" />
-                Submit your poster
-              </LinkButton>
+              {REGISTRATION.posterUploadVisible ? (
+                <LinkButton href={DASHBOARD_HREF} variant="light" size="lg">
+                  <Upload aria-hidden className="size-4" />
+                  Submit your poster
+                </LinkButton>
+              ) : (
+                <LinkButton href={DASHBOARD_HREF} variant="light" size="lg">
+                  <Vote aria-hidden className="size-4" />
+                  Vote for the best posters
+                </LinkButton>
+              )}
               <PosterTemplateLink hero />
             </div>
           </div>
@@ -171,6 +191,29 @@ export function PosterSessionDetails() {
           </figure>
         </section>
       </div>
+
+      <section aria-labelledby="audience-choice" className="mx-auto max-w-300 px-4 pb-12 md:px-6 md:pb-16">
+        <div className="grid items-center gap-6 rounded-3xl border border-line bg-canvas p-6 md:grid-cols-[1fr_auto] md:gap-10 md:p-10">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-bold tracking-[0.16em] text-brand-strong uppercase">
+              <UsersRound aria-hidden className="size-4" />
+              Audience Choice
+            </p>
+            <h2 id="audience-choice" className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
+              Vote for your three favourite posters
+            </h2>
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">
+              Registered in person? Look through every accepted poster in your dashboard, then pick the{' '}
+              <strong className="text-ink">three</strong> you liked most. Each vote counts the same, and you can change
+              your picks until voting closes. The poster with the most votes wins the Audience Choice award.
+            </p>
+          </div>
+          <LinkButton href={DASHBOARD_HREF} size="lg" className="w-full md:w-auto">
+            <Vote aria-hidden className="size-4" />
+            See the posters and vote
+          </LinkButton>
+        </div>
+      </section>
 
       <section
         aria-labelledby="poster-awards"

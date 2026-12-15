@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 
 import { deleteCv, uploadCv } from '@/api/cv.api';
 import { uploadLabBrochure } from '@/api/lab-lounge.api';
-import { uploadPoster } from '@/api/poster-session.api';
+import { savePosterBallot, uploadPoster } from '@/api/poster-session.api';
 import { getStreamLink } from '@/api/stream.api';
 import { MAX_CV_BYTES, REGISTRATION } from '@/lib/dashboard';
 import { CURRENT_EDITION } from '@/lib/editions';
@@ -44,7 +44,8 @@ const invalidFile = (message: string, formData?: FormData): FormState => ({
 });
 
 export async function uploadPosterAction(_state: FormState, formData: FormData): Promise<FormState> {
-  if (!REGISTRATION.posterSubmissionOpen) return invalidFile('The poster submission deadline has passed.');
+  if (!REGISTRATION.posterUploadVisible || !REGISTRATION.posterSubmissionOpen)
+    return invalidFile('The poster submission deadline has passed.');
   const checked = await checkPdf(formData.get('file'), 'Posters');
   if ('error' in checked) return invalidFile(checked.error);
 
@@ -58,6 +59,8 @@ export async function uploadPosterAction(_state: FormState, formData: FormData):
 }
 
 export async function uploadLabBrochureAction(_state: FormState, formData: FormData): Promise<FormState> {
+  if (!REGISTRATION.labBrochureVisible || !REGISTRATION.labBrochureSubmissionOpen)
+    return { error: 'Lab Lounge brochures are not being collected.' };
   const labName = String(formData.get('labName') ?? '').trim();
   if (!labName) {
     const message = 'Enter the name of your lab.';
@@ -75,8 +78,28 @@ export async function uploadLabBrochureAction(_state: FormState, formData: FormD
   } catch (error) {
     return formError(error, formData);
   }
-  revalidatePath('/dashboard/poster');
+  revalidatePath('/dashboard/lab-lounge');
   return { success: 'Brochure uploaded.' };
+}
+
+/** Mirrors the API's POSTER_VOTES_PER_VOTER. */
+const MAX_POSTER_VOTES = 3;
+
+/** Replaces the participant's poster votes with the checked `posters`; none checked withdraws them all. */
+export async function savePosterVotesAction(_state: FormState, formData: FormData): Promise<FormState> {
+  const ids = formData.getAll('posters').map(Number);
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0)) return { error: 'Choose posters from the list.' };
+  const unique = [...new Set(ids)];
+  if (unique.length > MAX_POSTER_VOTES) return { error: `Choose at most ${MAX_POSTER_VOTES} posters.` };
+
+  try {
+    await savePosterBallot(CURRENT_EDITION.eventId, unique);
+  } catch (error) {
+    return formError(error);
+  }
+  revalidatePath('/dashboard/poster');
+  if (unique.length === 0) return { success: 'Your votes have been withdrawn.' };
+  return { success: `Your ${unique.length === 1 ? 'vote has' : `${unique.length} votes have`} been saved.` };
 }
 
 /**

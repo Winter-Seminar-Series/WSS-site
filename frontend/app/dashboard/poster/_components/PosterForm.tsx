@@ -1,8 +1,7 @@
 'use client';
 
 import { uploadPosterAction } from '@/actions/dashboard.actions';
-
-import { PdfUploadForm } from './PdfUploadForm';
+import { PdfUploadForm } from '@/components/dashboard/PdfUploadForm';
 
 interface Props {
   currentUrl: string | null;

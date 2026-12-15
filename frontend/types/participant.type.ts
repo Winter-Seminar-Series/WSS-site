@@ -85,6 +85,26 @@ export interface LabBrochure {
   url: string;
 }
 
+export interface AcceptedPoster {
+  id: number;
+  authorName: string;
+  /** Signed URL; it expires, so the dashboard opens it through `/dashboard/poster/file/[id]`. */
+  url: string;
+}
+
+/** Whether voting is open now, from the edition's window. `none` means the organisers have not set one. */
+export type PosterVotingStatus = 'none' | 'upcoming' | 'open' | 'closed';
+
+export interface PosterBallot {
+  /** Ids of the posters the participant voted for. */
+  posters: number[];
+  canVote: boolean;
+  maxVotes: number;
+  status: PosterVotingStatus;
+  opensAt: string | null;
+  closesAt: string | null;
+}
+
 export interface Cv {
   fileName: string;
   /** Bytes. */

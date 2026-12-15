@@ -14,6 +14,7 @@ import {
   UserRoundSearch,
 } from 'lucide-react';
 
+import { REGISTRATION } from '@/lib/dashboard';
 import { LAB_BROCHURE_TEMPLATE_HREF } from '@/lib/lab-lounge';
 import { POSTER_SESSION_SLOT } from '@/lib/poster-session';
 import { LinkButton, buttonClasses } from '@/ui/Button';
@@ -21,7 +22,7 @@ import { SectionHeading } from '@/ui/SectionHeading';
 
 const VENUE_HREF = 'https://maps.app.goo.gl/A24SRLUYxWioobQw6';
 const CONTACT_HREF = 'https://t.me/wss_info';
-const BROCHURE_UPLOAD_HREF = '/dashboard/poster#lab-brochure';
+const BROCHURE_UPLOAD_HREF = '/dashboard/lab-lounge';
 
 function BrochureTemplateLink({ hero = false }: { hero?: boolean }) {
   return (
@@ -59,10 +60,12 @@ export function LabLoungeDetails() {
               find the lab that matches your interests.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton href={BROCHURE_UPLOAD_HREF} variant="light" size="lg">
-                <Upload aria-hidden className="size-4" />
-                Upload your lab’s brochure
-              </LinkButton>
+              {REGISTRATION.labBrochureVisible && (
+                <LinkButton href={BROCHURE_UPLOAD_HREF} variant="light" size="lg">
+                  <Upload aria-hidden className="size-4" />
+                  Upload your lab’s brochure
+                </LinkButton>
+              )}
               <BrochureTemplateLink hero />
             </div>
           </div>
@@ -186,14 +189,18 @@ export function LabLoungeDetails() {
               Is your lab joining?
             </h2>
             <p className="mt-2 text-muted">
-              Upload your lab’s brochure from your dashboard, or ask the WSS team about a stand for your lab.
+              {REGISTRATION.labBrochureVisible
+                ? 'Upload your lab’s brochure from your dashboard, or ask the WSS team about a stand for your lab.'
+                : 'Ask the WSS team about a stand for your lab.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <LinkButton href={BROCHURE_UPLOAD_HREF}>
-              <Upload aria-hidden className="size-4" />
-              Upload your brochure
-            </LinkButton>
+            {REGISTRATION.labBrochureVisible && (
+              <LinkButton href={BROCHURE_UPLOAD_HREF}>
+                <Upload aria-hidden className="size-4" />
+                Upload your brochure
+              </LinkButton>
+            )}
             <a href={CONTACT_HREF} className={buttonClasses('outline')}>
               <Send aria-hidden className="size-4" />
               @wss_info on Telegram

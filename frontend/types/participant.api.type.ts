@@ -63,6 +63,25 @@ export interface PosterImageResponse {
   image: string | null;
 }
 
+/** `/poster-session/:event_id/posters/`: one of the edition's accepted posters. */
+export interface AcceptedPosterResponse {
+  id: number;
+  author_name: string;
+  /** Signed URL of the PDF; it expires. */
+  image: string;
+}
+
+/** `/poster-session/:event_id/ballot/`: the participant's votes for the edition's posters. */
+export interface PosterBallotResponse {
+  posters: number[];
+  updated_at: string | null;
+  /** Only participants registered in person can vote. */
+  can_vote: boolean;
+  max_votes: number;
+  voting_opens_at: string | null;
+  voting_closes_at: string | null;
+}
+
 /** `/lab-lounge/:event_id/brochure/`: the brochure the participant sent for their lab. */
 export interface LabBrochureResponse {
   lab_name: string;

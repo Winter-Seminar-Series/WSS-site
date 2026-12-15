@@ -1,11 +1,10 @@
 'use client';
 
 import { uploadLabBrochureAction } from '@/actions/dashboard.actions';
+import { PdfUploadForm } from '@/components/dashboard/PdfUploadForm';
 import { LAB_BROCHURE_TEMPLATE_HREF } from '@/lib/lab-lounge';
 import type { LabBrochure } from '@/types/participant.type';
 import { TextField } from '@/ui/FormField';
-
-import { PdfUploadForm } from './PdfUploadForm';
 
 interface Props {
   current: LabBrochure | null;
