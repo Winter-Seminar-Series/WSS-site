@@ -1,17 +1,31 @@
-import { ArrowRight, BadgeCheck, Coffee, FlaskConical, Radio, Sparkles, Trophy, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarPlus,
+  Coffee,
+  FlaskConical,
+  Radio,
+  Sparkles,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 
 import { Affiliation } from '@/components/events/Affiliation';
 import { CareerLogos } from '@/components/events/CareerLogos';
 import { SpeakerPhoto } from '@/components/events/SpeakerPhoto';
+import { CALENDAR_BUTTONS_VISIBLE, VENUE_ADDRESS, googleCalendarUrl } from '@/lib/calendar';
+import type { CalendarEvent } from '@/lib/calendar';
 import { durationInMinutes, formatClock, formatEventDate } from '@/lib/dates';
-import { editionHref, hasPage } from '@/lib/editions';
+import { editionHref, hasPage, isCurrentEdition } from '@/lib/editions';
 import type { AgendaItem, Edition } from '@/lib/editions';
+import { SITE_URL } from '@/lib/site';
 import { SUB_EVENT_SECTIONS } from '@/lib/sub-events';
 import type { TimelineDay as Day, Venue } from '@/lib/timeline';
 import type { SubEvent } from '@/types/event.type';
-import { LinkButton } from '@/ui/Button';
+import { LinkButton, buttonClasses } from '@/ui/Button';
+import type { ButtonVariant } from '@/ui/Button';
 
 const VENUES: Record<Venue, string> = { 'in-person': 'In person', online: 'Online', hybrid: 'Hybrid' };
 
@@ -40,14 +54,71 @@ function sessionHref(edition: Edition, session: SubEvent): string {
   return editionHref(edition, `${SUB_EVENT_SECTIONS[session.kind].path}/${session.id}`);
 }
 
+function sessionCalendarEvent(session: SubEvent, edition: Edition): CalendarEvent {
+  const speakers = session.speakers.map((speaker) => speaker.name).join(', ');
+  const details = [
+    speakers && `${KIND_LABELS[session.kind]} with ${speakers}`,
+    `Details: ${SITE_URL}${sessionHref(edition, session)}`,
+    session.link && session.venue !== 'in-person' && `Join online: ${session.link}`,
+  ];
+  return {
+    title: `${session.name} (${edition.label})`,
+    date: session.date,
+    start: session.startTime,
+    end: session.endTime,
+    details: details.filter(Boolean).join('\n'),
+    location: session.venue === 'online' ? (session.link ?? undefined) : VENUE_ADDRESS,
+  };
+}
+
+function momentCalendarEvent(item: AgendaItem, edition: Edition): CalendarEvent {
+  return {
+    title: `${item.title} (${edition.label})`,
+    date: item.date,
+    start: item.start,
+    end: item.end,
+    details:
+      item.page && hasPage(edition, item.page)
+        ? `Details: ${SITE_URL}${editionHref(edition, `/${item.page}`)}`
+        : undefined,
+    location: item.venue === 'online' ? undefined : VENUE_ADDRESS,
+  };
+}
+
+interface CalendarButtonProps {
+  event: CalendarEvent;
+  /** What is being added, for screen readers: every card has the same visible label. */
+  name: string;
+  variant: ButtonVariant;
+  className?: string;
+}
+
+/** Opens Google Calendar's new-event form, filled in. Set above a card's stretched link so the card still opens its page. */
+function CalendarButton({ event, name, variant, className = '' }: CalendarButtonProps) {
+  return (
+    <a
+      href={googleCalendarUrl(event)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`relative z-10 ${buttonClasses(variant, 'sm')} ${className}`}
+    >
+      <CalendarPlus className="size-4" aria-hidden />
+      Add to Google Calendar
+      <span className="sr-only">: {name} (opens in a new tab)</span>
+    </a>
+  );
+}
+
 interface SessionCardProps {
   session: SubEvent;
   edition: Edition;
   /** The card has the row to itself: from md, the title and the speaker sit side by side. */
   wide: boolean;
+  /** Offer "Add to Google Calendar": only for the current edition, whose sessions are still ahead. */
+  calendar: boolean;
 }
 
-function SessionCard({ session, edition, wide }: SessionCardProps) {
+function SessionCard({ session, edition, wide, calendar }: SessionCardProps) {
   const [speaker] = session.speakers;
   const panel = session.speakers.length > 1;
   const sideBySide = wide && !panel;
@@ -97,6 +168,12 @@ function SessionCard({ session, edition, wide }: SessionCardProps) {
           </div>
         )
       )}
+
+      {calendar && (
+        <div className="col-span-full">
+          <CalendarButton event={sessionCalendarEvent(session, edition)} name={session.name} variant="outline" />
+        </div>
+      )}
     </article>
   );
 }
@@ -114,7 +191,7 @@ function formatLength(minutes: number): string {
  * A part of the day that is not a session. Breaks are quiet (a dashed outline); registration, the competition and the
  * ceremonies are the programme's milestones, set dark with the brand weave behind them.
  */
-function Moment({ item, edition }: { item: AgendaItem; edition: Edition }) {
+function Moment({ item, edition, calendar }: { item: AgendaItem; edition: Edition; calendar: boolean }) {
   const { title, page, kind } = item;
   const Icon = MOMENT_ICONS[kind];
   const length = formatLength(durationInMinutes(item.start, item.end));
@@ -134,7 +211,7 @@ function Moment({ item, edition }: { item: AgendaItem; edition: Edition }) {
   }
 
   return (
-    <div className="relative isolate flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-ink-deep px-5 py-5 text-white sm:flex-nowrap md:px-7 md:py-6 [&_:focus-visible]:outline-white">
+    <div className="relative isolate flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-ink-deep px-5 py-5 text-white md:px-7 md:py-6 [&_:focus-visible]:outline-white">
       <div
         aria-hidden
         className="spine absolute inset-y-0 right-6 -z-10 text-white/10 [--spine-width:4rem] md:right-12 md:[--spine-width:5.5rem]"
@@ -142,15 +219,27 @@ function Moment({ item, edition }: { item: AgendaItem; edition: Edition }) {
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-brand-muted ring-1 ring-white/15">
         <Icon className="size-6" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_12rem]">
         <h3 className="text-xl font-extrabold tracking-tight md:text-2xl">{title}</h3>
         <p className="text-sm text-white/65">{length}</p>
       </div>
-      {page && hasPage(edition, page) && (
-        <LinkButton href={editionHref(edition, `/${page}`)} variant="light" size="sm" className="max-sm:w-full">
-          Details
-          <ArrowRight className="size-4" aria-hidden />
-        </LinkButton>
+      {(calendar || (page && hasPage(edition, page))) && (
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
+          {calendar && (
+            <CalendarButton
+              event={momentCalendarEvent(item, edition)}
+              name={title}
+              variant="outline-light"
+              className="max-sm:flex-1"
+            />
+          )}
+          {page && hasPage(edition, page) && (
+            <LinkButton href={editionHref(edition, `/${page}`)} variant="light" size="sm" className="max-sm:flex-1">
+              Details
+              <ArrowRight className="size-4" aria-hidden />
+            </LinkButton>
+          )}
+        </div>
       )}
     </div>
   );
@@ -163,6 +252,7 @@ function Moment({ item, edition }: { item: AgendaItem; edition: Edition }) {
 export function TimelineDay({ day, number, edition }: Props) {
   const sessions = day.entries.flatMap((entry) => (entry.kind === 'sessions' ? entry.sessions : []));
   const id = `day-${number}`;
+  const calendar = CALENDAR_BUTTONS_VISIBLE && isCurrentEdition(edition);
 
   return (
     <section aria-labelledby={id} className="scroll-mt-[calc(var(--navbar-height)+1.5rem)]" id={`${id}-section`}>
@@ -213,7 +303,7 @@ export function TimelineDay({ day, number, edition }: Props) {
                 {entry.kind === 'moment' ? (
                   <div className={`grid grid-cols-1 gap-4 ${entry.items.length > 1 ? 'lg:grid-cols-2' : ''}`}>
                     {entry.items.map((item) => (
-                      <Moment key={item.title} item={item} edition={edition} />
+                      <Moment key={item.title} item={item} edition={edition} calendar={calendar} />
                     ))}
                   </div>
                 ) : (
@@ -228,6 +318,7 @@ export function TimelineDay({ day, number, edition }: Props) {
                           session={session}
                           edition={edition}
                           wide={!parallel}
+                          calendar={calendar}
                         />
                       ))}
                     </div>
