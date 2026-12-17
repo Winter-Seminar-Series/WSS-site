@@ -19,7 +19,8 @@ from rest_framework_simplejwt.token_blacklist.models import (
 )
 
 from core.models import Event
-from participant.models import CV, Participant, ParticipantInfo
+from core.services import IN_PERSON_MODE_PREFIX
+from participant.models import CV, Participant, ParticipantInfo, Participation, ParticipationPlan
 from participant.signals import delete_stored_file
 from payment.models import PaymentRequest, PaymentStatus
 
@@ -247,3 +248,50 @@ def referred_count(referrer: Participant, event_id: int) -> int:
         .distinct()
         .count()
     )
+
+
+# --- ID cards ------------------------------------------------------------------------------------------------------
+
+# `p` + the edition's year + the in-person participation id: p20264844. The printed badges use the same IDs, so do not
+# change the format. Staff (`s`) and guests (`g`) get theirs by hand.
+PARTICIPANT_ID_PREFIX = 'p'
+PARTICIPANT_ID_DIGITS = 4
+
+
+class NoInPersonRegistration(NotFound):
+    default_detail = 'Only participants registered to attend this edition in person have an ID card.'
+    default_code = 'no_in_person_registration'
+
+
+def participant_id(participation: Participation) -> str:
+    """The participant's ID for the edition, as printed on their badge."""
+    year = participation.plan.event.starting_date.year
+    return f'{PARTICIPANT_ID_PREFIX}{year}{participation.pk:0{PARTICIPANT_ID_DIGITS}d}'
+
+
+def get_id_card(user, event: Event) -> dict:
+    """`{participant_id, first_name, last_name}` for the user's in-person registration in the edition.
+
+    A mode change moves the same row to another plan (payment.mode_changes), so the ID survives it. A participant
+    registered twice for an in-person mode keeps the ID of the first registration.
+    """
+    participation = (
+        Participation.objects.filter(
+            participant__user=user,
+            plan__event=event,
+            plan__kind=ParticipationPlan.KIND_MODE,
+            plan__mode_of_attendance__name__istartswith=IN_PERSON_MODE_PREFIX,
+        )
+        .select_related('plan__event', 'info', 'participant__info')
+        .order_by('pk')
+        .first()
+    )
+    if participation is None:
+        raise NoInPersonRegistration()
+    # The name they registered with; the current profile only for registrations made without one.
+    info = participation.info or participation.participant.info
+    return {
+        'participant_id': participant_id(participation),
+        'first_name': info.first_name if info else '',
+        'last_name': info.last_name if info else '',
+    }

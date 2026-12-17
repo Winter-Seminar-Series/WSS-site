@@ -214,3 +214,9 @@ class CVSerializer(serializers.ModelSerializer):
 class ReferralSerializer(serializers.Serializer):
     code = serializers.CharField()
     referred_count = serializers.IntegerField()
+
+
+class IDCardSerializer(serializers.Serializer):
+    participant_id = serializers.CharField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()

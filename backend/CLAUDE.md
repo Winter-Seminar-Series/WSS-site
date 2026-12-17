@@ -76,6 +76,14 @@ stores the referrer on `PaymentRequest.referrer`; it never changes the price. It
 once the payer is registered in the edition (the first referrer keeps the credit). Unknown and own codes are a 400
 (`invalid_referral_code`, `self_referral`). The count is distinct payers of paid payments in the edition.
 
+ID cards: `GET /api/id-card/<event_id>/` returns `{participant_id, first_name, last_name}` for a participant
+registered in person in the edition (the same "In Person" mode check as the poster vote), and 404
+`no_in_person_registration` for everyone else. The ID is `p` + the year of the edition's `starting_date` + the
+participation id, zero-padded to four digits (`p20264844`). The printed badges carry the same IDs, so never change the
+format. It is stable: a mode change moves the same `Participation` row, and a participant registered twice keeps the
+first row's ID. The name is the profile snapshot taken at registration (`Participation.info`), falling back to the
+current profile. Staff (`s…`) and guest (`g…`) IDs are assigned by hand and are not served.
+
 Mode changes (`payment.ModeChange`, flow in `payment/mode_changes.py`): a registered participant can move their mode of
 attendance to another open mode plan of the edition (for example online ↔ in-person) until the edition starts (Tehran
 date, 403 `mode_change_closed` after that).

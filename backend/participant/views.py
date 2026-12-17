@@ -32,6 +32,7 @@ from participant.serializers import (
     CVSerializer,
     EmailTokenObtainPairSerializer,
     FileSerializer,
+    IDCardSerializer,
     ParticipationAttachmentSerializer,
     ParticipationPlanSerializer,
     ParticipationSerializer,
@@ -266,3 +267,13 @@ class ReferralView(APIView):
                 }
             ).data
         )
+
+
+@method_decorator(never_cache, name='dispatch')
+class IDCardView(APIView):
+    """`{participant_id, first_name, last_name}`: the ID card of a participant registered in person for the edition.
+    404 `no_in_person_registration` for everyone else."""
+
+    def get(self, request, event_id: int):
+        event = get_object_or_404(Event, pk=event_id)
+        return Response(IDCardSerializer(services.get_id_card(request.user, event)).data)
