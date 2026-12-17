@@ -64,13 +64,17 @@ function OpensAt({ opensAt, now }: { opensAt: string; now: number }) {
   );
 }
 
-/** One session on the day's rail. Columns are fixed, so opening the details never moves the header. */
+/**
+ * One session on the day's rail. Columns are fixed, so opening the details never moves the header. Phones have no room
+ * for the time column and the rail: the card takes the full width and shows the time in its first line.
+ */
 export function StreamRow({ stream, phase, now }: Props) {
   const ended = phase === 'ended';
+  const panel = stream.speakers.length > 1;
 
   return (
-    <li className="group/day grid grid-cols-[3.75rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-4">
-      <p className={`pt-5 text-right leading-tight tabular-nums ${ended ? 'text-muted' : 'text-ink'}`}>
+    <li className="group/day sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-4">
+      <p className={`hidden pt-5 text-right leading-tight tabular-nums sm:block ${ended ? 'text-muted' : 'text-ink'}`}>
         <time dateTime={stream.startsAt} className="block text-sm font-bold">
           {formatTimeOfDay(stream.startsAt)}
         </time>
@@ -79,21 +83,29 @@ export function StreamRow({ stream, phase, now }: Props) {
         </time>
       </p>
 
-      <div className="relative pb-4 pl-6 group-last/day:pb-0 sm:pl-7">
+      <div className="relative pb-4 group-last/day:pb-0 sm:pl-7">
         <span
-          className="absolute top-0 bottom-0 left-[5px] w-px bg-line group-first/day:top-6 group-last/day:bottom-auto group-last/day:h-6 group-only/day:hidden"
+          className="absolute top-0 bottom-0 left-[5px] w-px bg-line group-first/day:top-6 group-last/day:bottom-auto group-last/day:h-6 group-only/day:hidden max-sm:hidden"
           aria-hidden
         />
-        <span className={`absolute top-6 left-0 size-[11px] rounded-full ${DOT_CLASSES[phase]}`} aria-hidden />
+        <span
+          className={`absolute top-6 left-0 size-[11px] rounded-full max-sm:hidden ${DOT_CLASSES[phase]}`}
+          aria-hidden
+        />
 
         <article
           className={`rounded-3xl bg-surface ring-1 transition-shadow ${phase === 'live' ? 'shadow-card ring-danger/30' : 'ring-line-soft'} ${ended ? 'opacity-75' : ''}`}
         >
           <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
-            <div className="flex min-w-0 gap-4">
+            <div className={`flex min-w-0 gap-4 ${panel ? 'max-sm:flex-col max-sm:gap-3' : ''}`}>
               <StreamFaces speakers={stream.speakers} size={56} />
               <div className="flex min-w-0 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className={`font-semibold tabular-nums sm:hidden ${ended ? 'text-muted' : 'text-ink'}`}>
+                    <time dateTime={stream.startsAt}>{formatTimeOfDay(stream.startsAt)}</time>
+                    {' – '}
+                    <time dateTime={stream.endsAt}>{formatTimeOfDay(stream.endsAt)}</time>
+                  </span>
                   <PhaseLabel phase={phase} />
                   <span className="text-muted">{STREAM_KIND_LABELS[stream.kind]}</span>
                 </div>
