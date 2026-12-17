@@ -84,7 +84,9 @@ const MORE_SHEET_ID = 'dashboard-more';
 export function DashboardTabBar() {
   const { tabs, current } = useTabs();
   const sheetRef = useRef<HTMLDivElement>(null);
-  const barTabs = tabs.filter((tab) => tab.phone === 'bar');
+  const barTabs = tabs
+    .filter((tab): tab is DashboardTab & { phone: number } => tab.phone !== 'more')
+    .sort((a, b) => a.phone - b.phone);
   const sheetTabs = tabs.filter((tab) => tab.phone === 'more');
   const moreActive = current !== undefined && sheetTabs.includes(current);
   // Client navigation keeps the page, so a link inside the popover has to close it.

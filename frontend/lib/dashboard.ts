@@ -23,10 +23,11 @@ export interface DashboardTab {
   /** Tabs are switched off between editions rather than deleted; the pages stay reachable by URL. */
   visible: boolean;
   /**
-   * On phones, whether the tab sits in the bottom bar itself or in its "More" sheet. The bar holds at most four tabs
-   * plus "More", so each keeps a thumb-sized target.
+   * On phones, the tab's place in the bottom bar (1 is leftmost) or `'more'` for the bar's "More" sheet. The bar holds
+   * at most four tabs plus "More", so each keeps a thumb-sized target. Its order is its own: the sidebar keeps this
+   * list's order.
    */
-  phone: 'bar' | 'more';
+  phone: number | 'more';
 }
 
 export const DASHBOARD_TABS: DashboardTab[] = [
@@ -36,7 +37,7 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     description: 'Your details appear on your certificate and help us plan the event.',
     Icon: UserRound,
     visible: true,
-    phone: 'bar',
+    phone: 1,
   },
   {
     href: '/dashboard/register',
@@ -45,7 +46,7 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     description: 'Choose how you attend, add workshops and extras, then check out.',
     Icon: Ticket,
     visible: true,
-    phone: 'bar',
+    phone: 2,
   },
   {
     href: '/dashboard/referral',
@@ -61,7 +62,7 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     description: 'Share your CV with this edition. Each edition asks for its own.',
     Icon: FileUser,
     visible: true,
-    phone: 'bar',
+    phone: 'more',
   },
   {
     href: '/dashboard/poster',
@@ -70,7 +71,7 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     description: 'Look through the accepted posters and vote for the three you like best.',
     Icon: FileImage,
     visible: true,
-    phone: 'bar',
+    phone: 4,
   },
   {
     href: '/dashboard/lab-lounge',
@@ -87,7 +88,7 @@ export const DASHBOARD_TABS: DashboardTab[] = [
     description: 'Join the sessions you registered for, live.',
     Icon: CirclePlay,
     visible: true,
-    phone: 'more',
+    phone: 3,
   },
   {
     href: '/dashboard/videos',
