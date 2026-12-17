@@ -21,7 +21,10 @@ export const generateStaticParams = editionStaticParams();
 export async function generateMetadata({ params }: PageProps<'/[edition]'>): Promise<Metadata> {
   const edition = await resolveEdition(params);
   // The current edition's home is the site's home: it keeps the root layout's title and description.
-  if (isCurrentEdition(edition)) return { alternates: { canonical: '/' } };
+  // The Persian summary (app/fa) is the Persian alternate of the current edition's home.
+  if (isCurrentEdition(edition)) {
+    return { alternates: { canonical: '/', languages: { en: '/', fa: '/fa', 'x-default': '/' } } };
+  }
   return pageMetadata(
     edition.title,
     summarize(`${edition.title}, ${edition.dateRange}. ${SITE_DESCRIPTION}`, SITE_DESCRIPTION),
