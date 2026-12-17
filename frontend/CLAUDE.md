@@ -50,6 +50,11 @@ submission's title in the admin). The poster upload, which asks for the title, i
 brochure upload has its own tab (`/dashboard/lab-lounge`); while `REGISTRATION.labBrochureVisible` is off the tab is
 hidden, the page 404s and the public Lab Lounge page shows no upload buttons.
 
+The Profile tab opens with the participant's ID card (`api/id-card.api.ts`, `IdCard`) when they are registered in person
+in the current edition: their name and `p` + year + participation id (`p20264844`), as built by the API, never here.
+Everyone else gets no card. The card fetches with the profile, so it never pushes the form down; any failure but a
+401 just hides it. `REGISTRATION.idCardVisible` turns it off without a request.
+
 Which dashboard tabs are visible, and whether registration, poster, lab brochure and CV submission are open, is controlled by
 flags in `lib/dashboard.ts` (`DASHBOARD_TABS[].visible`, `REGISTRATION`). Site-wide content (venue, contact,
 hosts, socials) lives in `lib/site.ts`.

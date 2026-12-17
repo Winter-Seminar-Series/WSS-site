@@ -105,6 +105,14 @@ export interface CvResponse {
   updated_at: string;
 }
 
+/** `/id-card/:event/`: only for participants registered in person (404 `no_in_person_registration` otherwise). */
+export interface IdCardResponse {
+  /** `p` + the edition's year + the participation id: `p20264844`. */
+  participant_id: string;
+  first_name: string;
+  last_name: string;
+}
+
 /** GET /referral/<event_id>/. Deliberately nothing about the people referred. */
 export interface ReferralResponse {
   code: string;

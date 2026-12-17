@@ -127,6 +127,8 @@ export const REGISTRATION = {
   labBrochureVisible: false,
   /** The API also stops taking CVs once the edition's last day is over. */
   cvSubmissionOpen: true,
+  /** Shows in-person participants their ID card at the top of the Profile tab. Off: no card, and no request for it. */
+  idCardVisible: true,
 } as const;
 
 /** Mirrors the API's CVSerializer.MAX_SIZE. */

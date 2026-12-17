@@ -123,6 +123,14 @@ export interface Cv {
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
+/** The ID card of a participant registered in person. */
+export interface IdCard {
+  /** As printed on the badge, e.g. `p20264844`. */
+  participantId: string;
+  /** Empty when the participant registered without a name. */
+  name: string;
+}
+
 export interface Referral {
   code: string;
   /** People who registered for the edition with this code. */
