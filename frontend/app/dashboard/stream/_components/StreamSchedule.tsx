@@ -1,11 +1,13 @@
 'use client';
 
+import { Radio } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { StreamRow } from '@/app/dashboard/stream/_components/StreamRow';
 import { formatEventDate, tehranDate } from '@/lib/dates';
 import { groupStreamsByDay, nextPhaseChange, streamPhase } from '@/lib/streams';
 import type { Stream } from '@/types/participant.type';
+import { EmptyPanel } from '@/ui/Panel';
 
 interface Props {
   streams: Stream[];
@@ -47,10 +49,20 @@ function useNow(streams: Stream[], loadedAt: number): number {
 export function StreamSchedule({ streams, loadedAt }: Props) {
   const now = useNow(streams, loadedAt);
   const today = tehranDate(new Date(now).toISOString());
+  // A finished session can't be joined any more, so it drops off the list the moment its room closes.
+  const remaining = streams.filter((stream) => streamPhase(stream, now) !== 'ended');
+
+  if (remaining.length === 0) {
+    return (
+      <EmptyPanel Icon={Radio} title="All sessions have ended">
+        Every session you registered for has finished. Thanks for joining us.
+      </EmptyPanel>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-10">
-      {groupStreamsByDay(streams).map((day) => (
+      {groupStreamsByDay(remaining).map((day) => (
         <section key={day.date} aria-labelledby={`stream-day-${day.date}`} className="flex flex-col gap-5">
           <h2 id={`stream-day-${day.date}`} className="flex items-center gap-3 text-xl font-bold text-ink">
             <time dateTime={day.date}>{formatEventDate(day.date)}</time>
